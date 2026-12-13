@@ -1,0 +1,8 @@
+{
+  "dialect": "postgresql",
+  "schema": "./src/db/schema.ts",
+  "migrations": {
+    "table": "__drizzle_migrations",
+    "locationsFolder": "./src/db/migrations"
+  }
+}
