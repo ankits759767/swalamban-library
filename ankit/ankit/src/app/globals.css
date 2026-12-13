@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  --swalamban-bg-start: #fff0f5;
+  --swalamban-bg-mid: #ffe4ec;
+  --swalamban-bg-end: #ffd6e4;
+  --army-olive: #4b5320;
+  --army-olive-dark: #353b16;
+  --army-gold: #c5a059;
+  --slate-ink: #1e293b;
+}
+
+.dark {
+  --swalamban-bg-start: #1f1419;
+  --swalamban-bg-mid: #2b1821;
+  --swalamban-bg-end: #381d2a;
+}
+
+body {
+  font-family: var(--font-inter), sans-serif;
+  color: #1e293b;
+  background: linear-gradient(
+    135deg,
+    var(--swalamban-bg-start) 0%,
+    var(--swalamban-bg-mid) 52%,
+    var(--swalamban-bg-end) 100%
+  );
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-poppins), sans-serif;
+}
+
+.font-mono-code {
+  font-family: var(--font-jetbrains), monospace;
+}
+
+/* Light Pink Glass Surfaces */
+.crystal-glass {
+  background: rgba(255, 250, 252, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px -6px rgba(75, 83, 32, 0.1),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .crystal-glass {
+  background: rgba(43, 24, 33, 0.78);
+  border: 1px solid rgba(244, 143, 177, 0.25);
+  box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(244, 143, 177, 0.14);
+  color: #fdf2f8;
+}
+
+.crystal-glass-elevated {
+  background: rgba(255, 252, 253, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 20px 44px -10px rgba(75, 83, 32, 0.14),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .crystal-glass-elevated {
+  background: rgba(38, 20, 29, 0.9);
+  border: 1px solid rgba(244, 143, 177, 0.28);
+  box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.6);
+  color: #fdf2f8;
+}
+
+/* Indian Army Olive & Gold Hero Gradient */
+.crystal-hero-gradient {
+  background: linear-gradient(135deg, #4b5320 0%, #2f3614 100%);
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  box-shadow: 0 14px 30px -8px rgba(53, 59, 22, 0.4);
+}
+
+/* Button hover ripple */
+.water-ripple-btn {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.water-ripple-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    rgba(197, 160, 89, 0.35) 0%,
+    transparent 70%
+  );
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.4s ease, transform 0.45s ease;
+  pointer-events: none;
+}
+
+.water-ripple-btn:hover::after {
+  opacity: 1;
+  transform: scale(1.65);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 228, 236, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(75, 83, 32, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(75, 83, 32, 0.7);
+}

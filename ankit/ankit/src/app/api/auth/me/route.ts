@@ -1,0 +1,17 @@
+/** Returns the signed-in user, read from the database. Never from the client. */
+import { NextRequest, NextResponse } from "next/server";
+import { ensureDatabaseSeeded } from "@/db/seed";
+import { ALL_ROLES, requireRole } from "@/lib/auth/rbac";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  try {
+    await ensureDatabaseSeeded();
+    const check = await requireRole(req, ALL_ROLES);
+    if (!check.authorized) return check.response;
+    return NextResponse.json({ user: check.context.user });
+  } catch {
+    return NextResponse.json({ error: "Authentication check failed." }, { status: 401 });
+  }
+}
