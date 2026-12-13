@@ -1,0 +1,6 @@
+import Link from "next/link";
+import { ArrowDownToLine, CheckCircle2, FileArchive, ShieldCheck } from "lucide-react";
+
+export default function DownloadPage() {
+  return <main className="min-h-screen flex items-center justify-center p-6"><section className="app-surface-elevated rounded-3xl p-8 max-w-xl w-full space-y-5"><FileArchive size={44} className="text-[#4B5320]" /><h1 className="text-3xl font-bold">Corrected project ZIP</h1><p className="text-slate-600">Swalamban Library source with payment concurrency fixes, email verification/password reset, reservation expiry, privacy masking, camera QR attendance and CI tests.</p><ul className="space-y-2 text-sm text-slate-700"><li className="flex gap-2"><CheckCircle2 size={17} /> Source, package-lock, setup docs and regression tests</li><li className="flex gap-2"><CheckCircle2 size={17} /> No .env, node_modules, build output or Git history</li><li className="flex gap-2"><ShieldCheck size={17} /> Original GitHub repository unchanged</li></ul><a href="/downloads/swalamban-library-fixed.zip" download className="primary-action flex items-center justify-center gap-2"><ArrowDownToLine size={18} /> Download corrected ZIP</a><Link href="/" className="block text-center text-sm font-semibold text-[#4B5320]">Back to website</Link></section></main>;
+}
