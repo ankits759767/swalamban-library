@@ -63,7 +63,6 @@ export default function PrivacyPage() {
             ))}
           </section>
         ))}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="inline-block text-sm font-bold text-[#4B5320] hover:underline">
           ← Back to home
         </a>

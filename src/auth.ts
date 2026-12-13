@@ -22,13 +22,9 @@ export const { handlers, signIn } = NextAuth({
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      // Safe here: only Google-verified emails pass `signIn`, and linkAccount
-      // discards any password set before the email was verified.
       allowDangerousEmailAccountLinking: true,
     }),
   ],
-  // Only the session cookie is Strict. OAuth state/PKCE cookies must stay Lax,
-  // or they are not sent when Google redirects back and sign-in fails.
   cookies: {
     sessionToken: { name: SESSION_COOKIE_NAME, options: SESSION_COOKIE_OPTIONS },
   },
