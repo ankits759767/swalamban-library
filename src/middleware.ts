@@ -13,7 +13,6 @@ interface RateWindow {
 
 const rateBuckets = new Map<string, RateWindow>();
 
-/** Keep memory bounded: drop expired windows once the table gets large. */
 function purgeExpired(now: number): void {
   if (rateBuckets.size < 5000) return;
   for (const [key, value] of rateBuckets) {
@@ -63,7 +62,6 @@ export async function middleware(req: NextRequest) {
     req.headers.get("x-real-ip")?.trim() ||
     "127.0.0.1";
 
-  // 1. Always allow platform healthcheck
   if (pathname === "/api/health" || (pathname === "/api/reservations" && req.method === "GET")) {
     return NextResponse.next();
   }
@@ -71,11 +69,7 @@ export async function middleware(req: NextRequest) {
   const hasSession = Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value);
   const actorKey = `ip_${ip}`;
 
-  // 2. Tiered API Rate Limiting
   if (pathname.startsWith("/api/auth")) {
-    // Many students can share one Wi-Fi address, so these are generous.
-    // Password guessing is limited per account by the lockout and by the
-    // per-email limit inside the sign-in handler.
     const isReadCheck = req.method === "GET";
     const rate = checkSlidingLimit(
       `auth_${isReadCheck ? "read" : "write"}_${ip}`,
@@ -120,7 +114,6 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // Public admission form: stop one address from filling every seat.
   if (pathname === "/api/admissions" && req.method === "POST") {
     const rate = checkSlidingLimit(`admission_${ip}`, 20, 60 * 60 * 1000);
     if (!rate.allowed) {
@@ -133,7 +126,6 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 3. Protect `/api/*` (except public `/api/admissions` and `/api/auth/*`)
   if (pathname.startsWith("/api/") && !pathname.startsWith("/api/admissions")) {
     if (!hasSession) {
       return NextResponse.json(
@@ -143,8 +135,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 4. Protect `/admin/*` and `/student/*` page routes
-  if (pathname.startsWith("/admin") || pathname.startsWith("/student")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/student") || pathname.startsWith("/handover")) {
     if (!hasSession) {
       const loginUrl = req.nextUrl.clone();
       loginUrl.pathname = "/";
@@ -157,5 +148,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/admin/:path*", "/student/:path*"],
+  matcher: ["/api/:path*", "/admin/:path*", "/student/:path*", "/handover/:path*"],
 };
