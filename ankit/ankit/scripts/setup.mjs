@@ -1,7 +1,7 @@
 /**
  * One-command local setup:  npm run setup
- * Asks for the PostgreSQL password, an admin email and an admin password,
- * creates the database and writes .env. Safe to run again (also resets the admin password).
+ * Asks for the PostgreSQL password, an admin email and an admin password
+ * (and, optionally, the Google sign-in keys), creates the database and writes .env. Safe to run again (also resets the admin password).
  */
 import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import bcrypt from "bcryptjs";
 import pg from "pg";
 
 const DB_NAME = "app_db";
-const WEAK_WORDS = ["password", "123456", "qwerty", "admin123", "crystaldesk", "welcome", "letmein"];
+const WEAK_WORDS = ["password", "123456", "qwerty", "admin123", "crystaldesk", "swalamban", "welcome", "letmein"];
 
 let hidden = false;
 const output = new Writable({
@@ -134,11 +134,32 @@ async function updateExistingAdmin(port, dbPassword, email, adminPassword) {
   }
 }
 
+/** Optional: Google sign-in keys. Enter keeps what is already in .env (or leaves Google off). */
+async function askGoogle(old) {
+  const currentId = oldValue(old, "GOOGLE_CLIENT_ID");
+  const currentSecret = oldValue(old, "GOOGLE_CLIENT_SECRET");
+  console.log("\nGoogle login (optional): README mein 'Google login chalu karna' padhein.");
+  if (currentId && currentSecret) console.log("     Pehle se saved hai. Badalna na ho to bas Enter dabayein.");
+  else console.log("     Abhi nahi hai to bas Enter dabayein, baad mein dobara 'npm run setup' chala sakte hain.");
+  const id = await ask("     Google Client ID: ");
+  if (!id) return { id: currentId, secret: currentSecret };
+  if (!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(id)) {
+    console.log("     Ye Client ID jaisa nahi lagta (aakhir mein .apps.googleusercontent.com hona chahiye). Google chhod diya.");
+    return { id: currentId, secret: currentSecret };
+  }
+  const secret = await ask("     Google Client Secret: ", { secret: true });
+  if (!secret || /["$\\\s]/.test(secret)) {
+    console.log("     Secret khaali ya galat hai. Google chhod diya.");
+    return { id: currentId, secret: currentSecret };
+  }
+  return { id, secret };
+}
+
 function oldValue(env, key) {
   return env.match(new RegExp(`^${key}="?([^"\\r\\n]*)"?`, "m"))?.[1] ?? "";
 }
 
-console.log("\nCrystalDesk setup: bas 3 sawaal. (Password type karte waqt dikhega nahi.)\n");
+console.log("\nSwalamban Physical Academy setup: bas 3 sawaal. (Password type karte waqt dikhega nahi.)\n");
 const { client, port, password: dbPassword } = await connectServer();
 const exists = await client.query("SELECT 1 FROM pg_database WHERE datname = $1", [DB_NAME]);
 if (!exists.rowCount) await client.query(`CREATE DATABASE ${DB_NAME}`);
@@ -150,6 +171,7 @@ const adminPassword = await askAdminPassword();
 await updateExistingAdmin(port, dbPassword, email, adminPassword);
 
 const old = existsSync(".env") ? readFileSync(".env", "utf8") : "";
+const google = await askGoogle(old);
 if (old) copyFileSync(".env", ".env.backup");
 const secret = oldValue(old, "NEXTAUTH_SECRET");
 writeFileSync(
@@ -159,10 +181,11 @@ writeFileSync(
     `DATABASE_URL="postgresql://postgres:${encodeURIComponent(dbPassword)}@127.0.0.1:${port}/${DB_NAME}"`,
     `NEXTAUTH_SECRET="${secret.length >= 32 ? secret : randomBytes(48).toString("base64")}"`,
     'NEXTAUTH_URL="http://localhost:3000"',
-    `GOOGLE_CLIENT_ID="${oldValue(old, "GOOGLE_CLIENT_ID")}"`,
-    `GOOGLE_CLIENT_SECRET="${oldValue(old, "GOOGLE_CLIENT_SECRET")}"`,
+    `GOOGLE_CLIENT_ID="${google.id}"`,
+    `GOOGLE_CLIENT_SECRET="${google.secret}"`,
     `INITIAL_SUPER_ADMIN_EMAIL="${email}"`,
     `INITIAL_SUPER_ADMIN_PASSWORD="${adminPassword}"`,
+    ...(oldValue(old, "SEED_DEMO_DATA") === "true" ? ['SEED_DEMO_DATA="true"'] : []),
     "",
   ].join("\n")
 );

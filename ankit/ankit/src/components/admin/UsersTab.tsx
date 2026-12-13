@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { apiFetch } from "@/lib/apiClient";
-import type { SessionUser, UserRole } from "@/types/crystal";
+import type { SessionUser, UserRole } from "@/types/app";
 
 type AssignableRole = Exclude<UserRole, "SUPER_ADMIN">;
 const ASSIGNABLE: AssignableRole[] = ["VIEWER", "CO_ADMIN", "STUDENT"];
@@ -46,10 +46,10 @@ export default function UsersTab({ users, onRefresh, notify }: Props) {
   };
 
   const input =
-    "w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-xs";
+    "w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-xs";
 
   return (
-    <div className="crystal-glass-elevated rounded-3xl p-6 space-y-4">
+    <div className="app-surface-elevated rounded-3xl p-6 space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Users & Roles</h2>
         <p className="text-xs text-slate-500">Every change is written to the audit log.</p>
@@ -74,18 +74,18 @@ export default function UsersTab({ users, onRefresh, notify }: Props) {
         {users.map((u) => (
           <div
             key={u.id}
-            className="p-3 rounded-xl bg-white/75 dark:bg-slate-900/75 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-xs"
+            className="p-3 rounded-xl bg-white/75 dark:bg-slate-900/75 border border-[#4B5320]/20 flex flex-wrap items-center justify-between gap-2 text-xs"
           >
             <div className="min-w-0">
               <div className="font-bold truncate">{u.name}</div>
               <div className="text-slate-500 truncate">{u.email}</div>
             </div>
             {u.role === "SUPER_ADMIN" ? (
-              <span className="font-bold text-[#00838F]">SUPER_ADMIN</span>
+              <span className="font-bold text-[#4B5320]">SUPER_ADMIN</span>
             ) : (
               <select
                 aria-label={`Role for ${u.email}`}
-                className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 font-bold"
+                className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 font-bold"
                 value={u.role}
                 disabled={busyId === u.id}
                 onChange={(e) => {

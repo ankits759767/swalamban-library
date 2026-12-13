@@ -32,11 +32,15 @@ export interface ReceiptPdfData {
   paidAt: string;
   seatNumber: string;
   shiftName: string;
+  /** Shown under the academy name when the admin has filled them in. */
+  academyName?: string;
+  address?: string;
+  phone?: string;
 }
 
-export async function generateCrystalQrDataUrl(
+export async function generateQrDataUrl(
   payload: string,
-  darkColor = "#006064"
+  darkColor = "#3B4219"
 ): Promise<string> {
   try {
     return await QRCode.toDataURL(payload, {
@@ -55,23 +59,27 @@ export async function generateCrystalQrDataUrl(
 }
 
 export function buildUpiPaymentUri(params: {
+  /** Receiver UPI ID saved by the admin in Payment Settings. */
+  upiId: string;
+  /** Name shown to the payer in their UPI app. */
+  payeeName: string;
   studentName: string;
   regNo: string;
   amount: number;
   receiptNo: string;
 }): string {
-  const { studentName, regNo, amount, receiptNo } = params;
+  const { upiId, payeeName, studentName, regNo, amount, receiptNo } = params;
   const note = encodeURIComponent(
-    `CrystalDesk Fee ${regNo} ${receiptNo} ${studentName}`
+    `Fee ${regNo} ${receiptNo} ${studentName}`.slice(0, 80)
   );
-  return `upi://pay?pa=crystaldesk.sanctuary@icici&pn=CrystalDesk%20Library%20%26%20Residency&am=${amount.toFixed(
-    2
-  )}&cu=INR&tn=${note}&tr=${receiptNo}`;
+  return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+    payeeName
+  )}&am=${amount.toFixed(2)}&cu=INR&tn=${note}&tr=${encodeURIComponent(receiptNo)}`;
 }
 
 export function buildStudentIdQrPayload(data: StudentCardData): string {
   return JSON.stringify({
-    type: "CRYSTALDESK_STUDENT_ID",
+    type: "SWALAMBAN_STUDENT_ID",
     regNo: data.regNo,
     name: data.name,
     shift: data.shiftName,
@@ -90,23 +98,23 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
     format: [105, 148],
   });
 
-  // Soft crystal aqua background
-  doc.setFillColor(224, 247, 250);
+  // Soft background
+  doc.setFillColor(241, 243, 229);
   doc.rect(0, 0, 105, 148, "F");
 
-  // Top Deep Aqua Header Banner
-  doc.setFillColor(0, 131, 143);
+  // Top header banner
+  doc.setFillColor(75, 83, 32);
   doc.rect(0, 0, 105, 28, "F");
 
   // Accent Teal strip
-  doc.setFillColor(0, 105, 92);
+  doc.setFillColor(59, 66, 25);
   doc.rect(0, 26, 105, 3, "F");
 
   // Brand Title
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text("CRYSTALDESK SANCTUARY", 52.5, 11, { align: "center" });
+  doc.text("SWALAMBAN ACADEMY", 52.5, 11, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
@@ -122,9 +130,9 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
   doc.roundedRect(7, 33, 91, 102, 4, 4, "F");
 
   // Reg No Badge
-  doc.setFillColor(224, 242, 241);
+  doc.setFillColor(230, 235, 212);
   doc.roundedRect(13, 38, 79, 10, 2, 2, "F");
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.text(`REG NO: ${data.regNo}`, 52.5, 44.5, { align: "center" });
@@ -146,7 +154,7 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
   );
 
   // Divider line
-  doc.setDrawColor(178, 235, 242);
+  doc.setDrawColor(203, 211, 170);
   doc.setLineWidth(0.4);
   doc.line(13, 64, 92, 64);
 
@@ -163,7 +171,7 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
   rows.forEach(([label, val]) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
-    doc.setTextColor(0, 131, 143);
+    doc.setTextColor(75, 83, 32);
     doc.text(label, 14, yPos);
 
     doc.setFont("helvetica", "bold");
@@ -173,9 +181,9 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
   });
 
   // Generate QR and embed
-  const qrDataUrl = await generateCrystalQrDataUrl(
+  const qrDataUrl = await generateQrDataUrl(
     buildStudentIdQrPayload(data),
-    "#006064"
+    "#3B4219"
   );
   if (qrDataUrl) {
     doc.addImage(qrDataUrl, "PNG", 36.5, 100, 32, 32);
@@ -184,7 +192,7 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
   // Footer
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.text(
     "Scan QR at Reception Entry Gate for Instant Biometric/QR Attendance Check-In",
     52.5,
@@ -192,7 +200,7 @@ export async function downloadPrintableA6IdCardPdf(data: StudentCardData) {
     { align: "center" }
   );
 
-  doc.save(`CrystalDesk-ID-${data.regNo}.pdf`);
+  doc.save(`Swalamban-ID-${data.regNo}.pdf`);
 }
 
 export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
@@ -203,32 +211,24 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
   });
 
   // Top Header
-  doc.setFillColor(0, 131, 143);
+  doc.setFillColor(75, 83, 32);
   doc.rect(0, 0, 210, 42, "F");
 
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("CRYSTALDESK STUDY SANCTUARY & RESIDENCY", 16, 19);
+  doc.text((data.academyName || "SWALAMBAN PHYSICAL ACADEMY").toUpperCase(), 16, 19);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  doc.text(
-    "Plot 18, Knowledge Crystal Enclave, Rajendra Nagar | GSTIN: 07AABCC8841M1Z5",
-    16,
-    27
-  );
-  doc.text(
-    "Helpline: +91 98110-44200 | Web: www.crystaldesksanctuary.in",
-    16,
-    33
-  );
+  if (data.address) doc.text(data.address.slice(0, 95), 16, 27);
+  if (data.phone) doc.text(`Phone: ${data.phone}`, 16, 33);
 
   // Receipt Title Box
-  doc.setFillColor(224, 247, 250);
+  doc.setFillColor(241, 243, 229);
   doc.roundedRect(16, 50, 178, 22, 3, 3, "F");
 
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   doc.text(`OFFICIAL FEE RECEIPT: ${data.receiptNo}`, 22, 60);
@@ -242,10 +242,10 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
   // Student Information Section
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.setTextColor(0, 131, 143);
+  doc.setTextColor(75, 83, 32);
   doc.text("SCHOLAR & ALLOTMENT DETAILS", 16, 84);
 
-  doc.setDrawColor(128, 222, 234);
+  doc.setDrawColor(190, 200, 150);
   doc.line(16, 87, 194, 87);
 
   doc.setFont("helvetica", "normal");
@@ -259,7 +259,7 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
   doc.text(`UPI / Gateway Ref: ${data.qrRef}`, 115, 111);
 
   // Fee Breakdown Table
-  doc.setFillColor(0, 105, 92);
+  doc.setFillColor(59, 66, 25);
   doc.rect(16, 122, 178, 10, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -284,18 +284,18 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
   );
   doc.text(`Rs. ${data.hostelComponent.toLocaleString("en-IN")}.00`, 155, 151.5);
 
-  doc.setFillColor(224, 247, 250);
+  doc.setFillColor(241, 243, 229);
   doc.rect(16, 156, 178, 14, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.text("TOTAL AMOUNT SETTLED", 22, 165);
   doc.text(`Rs. ${data.totalAmount.toLocaleString("en-IN")}.00`, 155, 165);
 
   // Embed verification QR
-  const verifyQr = await generateCrystalQrDataUrl(
-    `CRYSTALDESK-RECEIPT|${data.receiptNo}|${data.regNo}|INR:${data.totalAmount}|${data.status}`,
-    "#006064"
+  const verifyQr = await generateQrDataUrl(
+    `SWALAMBAN-RECEIPT|${data.receiptNo}|${data.regNo}|INR:${data.totalAmount}|${data.status}`,
+    "#3B4219"
   );
   if (verifyQr) {
     doc.addImage(verifyQr, "PNG", 16, 180, 38, 38);
@@ -305,7 +305,7 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
   doc.setFontSize(9.5);
   doc.setTextColor(74, 85, 104);
   doc.text(
-    "Digitally verified receipt generated by CrystalDesk SaaS Cloud.",
+    "Digitally verified receipt generated by Swalamban Physical Academy.",
     60,
     194
   );
@@ -314,14 +314,16 @@ export async function downloadOfficialReceiptPdf(data: ReceiptPdfData) {
     60,
     201
   );
-  doc.text("Authorized Signatory — CrystalDesk Administration", 130, 215);
+  doc.text("Authorized Signatory — Swalamban Physical Academy Administration", 130, 215);
 
-  doc.save(`CrystalDesk-Receipt-${data.receiptNo}.pdf`);
+  doc.save(`Swalamban-Receipt-${data.receiptNo}.pdf`);
 }
 
 export function buildWhatsAppReceiptText(data: ReceiptPdfData): string {
   return (
-    `*CRYSTALDESK LIBRARY & RESIDENCY — OFFICIAL FEE RECEIPT*\n` +
+    `*SWALAMBAN PHYSICAL ACADEMY — ${
+      data.status === "Paid" ? "OFFICIAL FEE RECEIPT" : "FEE INVOICE (PAYMENT PENDING)"
+    }*\n` +
     `----------------------------------------\n` +
     `👤 *Scholar:* ${data.studentName} (${data.regNo})\n` +
     `🧾 *Receipt No:* ${data.receiptNo}\n` +
@@ -332,6 +334,6 @@ export function buildWhatsAppReceiptText(data: ReceiptPdfData): string {
     `🔗 *UPI Ref:* ${data.qrRef}\n` +
     `📅 *Date:* ${data.paidAt || new Date().toISOString().split("T")[0]}\n` +
     `----------------------------------------\n` +
-    `Thank you for studying at CrystalDesk Sanctuary! Keep shining.`
+    `Thank you for studying at Swalamban Physical Academy! Keep shining.`
   );
 }

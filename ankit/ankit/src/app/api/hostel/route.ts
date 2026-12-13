@@ -41,10 +41,10 @@ export async function POST(req: NextRequest) {
           floor: floor || "2nd Floor Residency",
           capacity: cap,
           rent: Number(rent),
-          type: type || "Double Crystal AC",
+          type: type || "Double AC",
           amenities:
             amenities ||
-            "Split AC, Study Desk, Attached Geyser Bath, High-Speed Wi-Fi",
+            "AC, Study desk, Attached bath",
         })
         .returning();
 

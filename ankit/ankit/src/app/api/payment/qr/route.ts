@@ -12,7 +12,7 @@ import { ALL_ROLES, requireRole } from "@/lib/auth/rbac";
 import { validateCsrfRequest } from "@/lib/auth/csrf";
 import { PaymentQrSchema } from "@/lib/validation/schemas";
 import { logSafeError } from "@/lib/logger";
-import type { PaymentQrSettings } from "@/types/crystal";
+import type { PaymentQrSettings } from "@/types/app";
 
 export const dynamic = "force-dynamic";
 

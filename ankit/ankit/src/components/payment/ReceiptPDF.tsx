@@ -17,7 +17,7 @@ import {
   PaymentItem,
   StudentItem,
   PaymentSettingsMap,
-} from "@/types/crystal";
+} from "@/types/app";
 import {
   generateStyledQrWithLogo,
   generateUPIString,
@@ -43,51 +43,48 @@ export async function generateAndDownloadPaymentReceiptPDF(
     format: "a4",
   });
 
-  // Water-Crystal Header Banner
-  doc.setFillColor(0, 131, 143);
+  // Header banner
+  doc.setFillColor(75, 83, 32);
   doc.rect(0, 0, 210, 44, "F");
-  doc.setFillColor(0, 105, 92);
+  doc.setFillColor(59, 66, 25);
   doc.rect(0, 41, 210, 3, "F");
 
   // Library Logo Emblem Box
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(15, 9, 24, 24, 4, 4, "F");
-  doc.setTextColor(0, 131, 143);
+  doc.setTextColor(75, 83, 32);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  doc.text(settings.qr_logo_url || "CD", 27, 23, { align: "center" });
+  doc.text(settings.qr_logo_url || "SPA", 27, 23, { align: "center" });
 
   // Library Name & Address
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
   doc.text(
-    (settings.display_name || "CRYSTALDESK STUDY SANCTUARY").toUpperCase(),
+    (settings.display_name || "SWALAMBAN PHYSICAL ACADEMY").toUpperCase(),
     44,
     17
   );
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9.5);
+  if (settings.library_address) {
+    doc.text(settings.library_address.slice(0, 80), 44, 24);
+  }
   doc.text(
-    settings.library_address ||
-      "Plot 18, Knowledge Crystal Enclave, Rajendra Nagar, New Delhi - 110060",
-    44,
-    24
-  );
-  doc.text(
-    `UPI Receiver ID: ${settings.upi_id}  |  Helpline: ${
-      settings.library_phone || "+91 98110-44200"
+    `UPI Receiver ID: ${settings.upi_id}${
+      settings.library_phone ? `  |  Helpline: ${settings.library_phone}` : ""
     }`,
     44,
     30.5
   );
 
   // Official Receipt Strip
-  doc.setFillColor(224, 247, 250);
+  doc.setFillColor(241, 243, 229);
   doc.roundedRect(15, 52, 180, 24, 3, 3, "F");
 
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.text(`OFFICIAL PAYMENT RECEIPT: ${payment.receiptNo}`, 21, 61);
@@ -113,11 +110,11 @@ export async function generateAndDownloadPaymentReceiptPDF(
   doc.text(`UTR / Ref No: ${payment.utr || payment.qrRef}`, 132, 73);
 
   // Student Details Section
-  doc.setTextColor(0, 131, 143);
+  doc.setTextColor(75, 83, 32);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text("SCHOLAR & MEMBERSHIP DETAILS", 15, 88);
-  doc.setDrawColor(128, 222, 234);
+  doc.setDrawColor(190, 200, 150);
   doc.line(15, 90.5, 195, 90.5);
 
   doc.setTextColor(26, 32, 44);
@@ -148,7 +145,7 @@ export async function generateAndDownloadPaymentReceiptPDF(
   doc.text(`${student.expiryDate} (${student.status})`, 46, 112);
 
   // Payment Breakdown Table
-  doc.setFillColor(0, 105, 92);
+  doc.setFillColor(59, 66, 25);
   doc.rect(15, 122, 180, 10, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
@@ -176,9 +173,9 @@ export async function generateAndDownloadPaymentReceiptPDF(
   doc.text(`Rs. ${payment.amount.toLocaleString("en-IN")}.00`, 160, 140.5);
 
   // Total Box
-  doc.setFillColor(224, 247, 250);
+  doc.setFillColor(241, 243, 229);
   doc.rect(15, 146, 180, 14, "F");
-  doc.setTextColor(0, 105, 92);
+  doc.setTextColor(59, 66, 25);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.text("TOTAL AMOUNT RECEIVED", 21, 155);
@@ -193,9 +190,9 @@ export async function generateAndDownloadPaymentReceiptPDF(
 
   // Embed Verification QR
   const verifyQr = await generateStyledQrWithLogo({
-    payload: `CRYSTALDESK-VERIFIED-RECEIPT|${payment.receiptNo}|${student.regNo}|INR:${payment.amount}|UTR:${payment.utr || payment.qrRef}`,
-    qrColor: settings.qr_color || "#00838F",
-    centerLabel: settings.qr_logo_url || "CD",
+    payload: `SWALAMBAN-VERIFIED-RECEIPT|${payment.receiptNo}|${student.regNo}|INR:${payment.amount}|UTR:${payment.utr || payment.qrRef}`,
+    qrColor: settings.qr_color || "#4B5320",
+    centerLabel: settings.qr_logo_url || "SPA",
   });
   if (verifyQr) {
     doc.addImage(verifyQr, "PNG", 15, 176, 36, 36);
@@ -213,7 +210,7 @@ export async function generateAndDownloadPaymentReceiptPDF(
   }
 
   // Thank You Note
-  doc.setTextColor(0, 131, 143);
+  doc.setTextColor(75, 83, 32);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(
@@ -230,9 +227,9 @@ export async function generateAndDownloadPaymentReceiptPDF(
     195
   );
   doc.text(
-    `Bank Record: ${settings.bank_account_name || "CrystalDesk"} (IFSC: ${
-      settings.bank_ifsc || "ICIC0000182"
-    })`,
+    `Account Name: ${settings.bank_account_name || "Swalamban Physical Academy"}${
+      settings.bank_ifsc ? ` (IFSC: ${settings.bank_ifsc})` : ""
+    }`,
     56,
     201
   );
@@ -292,26 +289,26 @@ export async function generateBulkQrA4PrintSheetPDF(
       });
 
     // Card Background & Border
-    doc.setFillColor(240, 253, 254);
-    doc.setDrawColor(0, 131, 143);
+    doc.setFillColor(247, 248, 240);
+    doc.setDrawColor(75, 83, 32);
     doc.setLineWidth(0.5);
     doc.roundedRect(x, y, cardWidth, cardHeight, 4, 4, "FD");
 
     // Top Header Strip
-    doc.setFillColor(0, 131, 143);
+    doc.setFillColor(75, 83, 32);
     doc.roundedRect(x, y, cardWidth, 12, 4, 4, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
     doc.text(
-      (settings.display_name || "CRYSTALDESK LIBRARY").toUpperCase(),
+      (settings.display_name || "SWALAMBAN PHYSICAL ACADEMY").toUpperCase(),
       x + cardWidth / 2,
       y + 7.5,
       { align: "center" }
     );
 
     // Amount in Big Bold
-    doc.setTextColor(0, 105, 92);
+    doc.setTextColor(59, 66, 25);
     doc.setFontSize(13);
     doc.text(
       `Rs. ${item.amount.toLocaleString("en-IN")}.00`,
@@ -323,8 +320,8 @@ export async function generateBulkQrA4PrintSheetPDF(
     // QR Code Image
     const qrDataUrl = await generateStyledQrWithLogo({
       payload: upiUri,
-      qrColor: settings.qr_color || "#00838F",
-      centerLabel: settings.qr_logo_url || "CD",
+      qrColor: settings.qr_color || "#4B5320",
+      centerLabel: settings.qr_logo_url || "SPA",
     });
     if (qrDataUrl) {
       doc.addImage(qrDataUrl, "PNG", x + 23, y + 21.5, 44, 44);
@@ -355,7 +352,7 @@ export async function generateBulkQrA4PrintSheetPDF(
     );
   }
 
-  doc.save(`CrystalDesk-Bulk-Payment-QRs-${items.length}-Students.pdf`);
+  doc.save(`Swalamban-Bulk-Payment-QRs-${items.length}-Students.pdf`);
 }
 
 /**
@@ -373,7 +370,7 @@ export async function generateBulkQrZipDownload(
   settings: PaymentSettingsMap
 ) {
   const zip = new JSZip();
-  const folder = zip.folder("CrystalDesk_UPI_Payment_QRs");
+  const folder = zip.folder("Swalamban_UPI_Payment_QRs");
 
   for (const item of items) {
     const upiUri =
@@ -389,8 +386,8 @@ export async function generateBulkQrZipDownload(
 
     const dataUrl = await generateStyledQrWithLogo({
       payload: upiUri,
-      qrColor: settings.qr_color || "#00838F",
-      centerLabel: settings.qr_logo_url || "CD",
+      qrColor: settings.qr_color || "#4B5320",
+      centerLabel: settings.qr_logo_url || "SPA",
     });
 
     if (dataUrl && folder) {
@@ -408,7 +405,7 @@ export async function generateBulkQrZipDownload(
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `CrystalDesk_UPI_QRs_${items.length}_Students.zip`;
+  link.download = `Swalamban_UPI_QRs_${items.length}_Students.zip`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -453,20 +450,20 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
-        className="crystal-glass-elevated rounded-3xl max-w-xl w-full overflow-hidden border-2 border-[#00838F]/40 shadow-2xl"
+        className="app-surface-elevated rounded-3xl max-w-xl w-full overflow-hidden border-2 border-[#4B5320]/40 shadow-2xl"
       >
-        {/* Top Crystal Banner */}
-        <div className="crystal-hero-gradient p-6 text-white flex items-center justify-between">
+        {/* Top banner */}
+        <div className="brand-gradient p-6 text-white flex items-center justify-between">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-white text-[#00838F] font-bold text-lg flex items-center justify-center shadow-md">
-              {settings.qr_logo_url || "CD"}
+            <div className="w-12 h-12 rounded-2xl bg-white text-[#4B5320] font-bold text-lg flex items-center justify-center shadow-md">
+              {settings.qr_logo_url || "SPA"}
             </div>
             <div>
               <div className="text-[11px] font-bold uppercase tracking-widest opacity-90 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" /> OFFICIAL FEE RECEIPT
               </div>
               <h3 className="text-xl font-bold">{settings.display_name}</h3>
-              <p className="text-xs text-cyan-100 truncate max-w-xs sm:max-w-sm">
+              <p className="text-xs text-lime-100 truncate max-w-xs sm:max-w-sm">
                 {settings.library_address}
               </p>
             </div>
@@ -488,10 +485,10 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-cyan-50/75 dark:bg-slate-800/80 border border-cyan-500/25 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-rose-50/75 dark:bg-slate-800/80 border border-[#4B5320]/25 text-xs">
             <div>
               <span className="text-slate-500 block">Receipt Number</span>
-              <span className="font-mono-code font-bold text-sm text-[#00695C] dark:text-cyan-300">
+              <span className="font-mono-code font-bold text-sm text-[#3B4219] dark:text-lime-300">
                 {payment.receiptNo}
               </span>
             </div>
@@ -509,7 +506,7 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
             </div>
           </div>
 
-          <div className="space-y-2.5 text-xs border-b border-cyan-500/20 pb-4">
+          <div className="space-y-2.5 text-xs border-b border-[#4B5320]/20 pb-4">
             <div className="flex justify-between">
               <span className="text-slate-500">Scholar Name & Reg No:</span>
               <span className="font-bold text-slate-900 dark:text-white">
@@ -524,7 +521,7 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Purpose & Billing Period:</span>
-              <span className="font-bold text-[#00838F] dark:text-cyan-300">
+              <span className="font-bold text-[#4B5320] dark:text-lime-300">
                 {payment.purpose || "Library Fee"} ({payment.period || payment.billingCycle})
               </span>
             </div>
@@ -536,16 +533,16 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#00838F]/15 to-[#00695C]/15 border border-[#00838F]/30 flex items-center justify-between">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#4B5320]/15 to-[#3B4219]/15 border border-[#4B5320]/30 flex items-center justify-between">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#00695C] dark:text-cyan-300">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#3B4219] dark:text-lime-300">
                 Total Amount Received
               </div>
               <div className="text-[11px] text-slate-500">
                 Thank you for studying at {settings.display_name}!
               </div>
             </div>
-            <div className="text-3xl font-extrabold font-mono-code text-[#00695C] dark:text-cyan-300">
+            <div className="text-3xl font-extrabold font-mono-code text-[#3B4219] dark:text-lime-300">
               ₹{payment.amount.toLocaleString("en-IN")}
             </div>
           </div>
@@ -557,7 +554,7 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
                 await generateAndDownloadPaymentReceiptPDF(data);
                 notify(`Receipt ${payment.receiptNo} PDF downloaded ✓`, "success");
               }}
-              className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
+              className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
             >
               <Download className="w-4 h-4" /> Download PDF Receipt
             </button>
@@ -566,7 +563,7 @@ export default function ReceiptPDFModal({ data, onClose, notify }: ModalProps) {
               onClick={() => {
                 window.print();
               }}
-              className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4" /> Print
             </button>

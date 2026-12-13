@@ -5,7 +5,7 @@
  */
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { crystalAdapter } from "@/lib/auth/adapter";
+import { appAdapter } from "@/lib/auth/adapter";
 import { ensureDatabaseSeeded } from "@/db/seed";
 import {
   SESSION_COOKIE_NAME,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/auth/cookie";
 
 export const { handlers, signIn } = NextAuth({
-  adapter: crystalAdapter,
+  adapter: appAdapter,
   secret: process.env.NEXTAUTH_SECRET,
   trustHost: true,
   session: { strategy: "database", maxAge: SESSION_TTL_SECONDS },

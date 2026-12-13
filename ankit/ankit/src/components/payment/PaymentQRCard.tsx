@@ -18,7 +18,7 @@ import {
   PaymentItem,
   StudentItem,
   PaymentSettingsMap,
-} from "@/types/crystal";
+} from "@/types/app";
 import {
   generateUPIString,
   generateStyledQrWithLogo,
@@ -56,8 +56,8 @@ export default function PaymentQRCard({
   const upiUri =
     payment.qrPayload ||
     generateUPIString({
-      upiId: settings.upi_id || "crystaldesk.sanctuary@icici",
-      displayName: settings.display_name || "CrystalDesk Study Sanctuary",
+      upiId: settings.upi_id || "set-your-upi@bank",
+      displayName: settings.display_name || "Swalamban Physical Academy",
       amount: payment.amount,
       regNo: student.regNo,
       purpose: payment.purpose || "Library Fee",
@@ -69,8 +69,8 @@ export default function PaymentQRCard({
     setLoadingQr(true);
     generateStyledQrWithLogo({
       payload: upiUri,
-      qrColor: settings.qr_color || "#00838F",
-      centerLabel: settings.qr_logo_url || "CD",
+      qrColor: settings.qr_color || "#4B5320",
+      centerLabel: settings.qr_logo_url || "SPA",
     }).then((url) => {
       if (active) {
         setQrDataUrl(url);
@@ -120,17 +120,17 @@ export default function PaymentQRCard({
   return (
     <motion.div
       whileHover={{ y: -2 }}
-      className={`crystal-glass-elevated rounded-[22px] p-6 transition relative overflow-hidden ${
+      className={`app-surface-elevated rounded-[22px] p-6 transition relative overflow-hidden ${
         isOverdue
           ? "border-2 border-red-500/70 shadow-lg shadow-red-500/10"
           : isPaid
           ? "border-2 border-emerald-500/40"
-          : "border-2 border-[#00838F]/35"
+          : "border-2 border-[#4B5320]/35"
       }`}
     >
       {/* Top Status & Invoice Header */}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <span className="font-mono-code text-xs font-bold text-[#00838F] dark:text-cyan-300">
+        <span className="font-mono-code text-xs font-bold text-[#4B5320] dark:text-lime-300">
           {payment.invoiceNo || payment.receiptNo}
         </span>
 
@@ -164,18 +164,18 @@ export default function PaymentQRCard({
         <div className="text-4xl font-extrabold font-mono-code text-slate-900 dark:text-white mt-1 tracking-tight">
           ₹{payment.amount.toLocaleString("en-IN")}
         </div>
-        <div className="text-xs font-semibold text-[#00695C] dark:text-teal-300 mt-0.5">
+        <div className="text-xs font-semibold text-[#3B4219] dark:text-lime-300 mt-0.5">
           {payment.purpose || "Library Fee"} •{" "}
           {payment.period || payment.billingCycle}
         </div>
       </div>
 
       {/* Large Scannable QR Container (min 280px) */}
-      <div className="relative mx-auto my-4 w-[284px] h-[284px] rounded-2xl p-2.5 bg-white border-2 border-[#00838F]/50 shadow-inner flex items-center justify-center">
+      <div className="relative mx-auto my-4 w-[284px] h-[284px] rounded-2xl p-2.5 bg-white border-2 border-[#4B5320]/50 shadow-inner flex items-center justify-center">
         {loadingQr ? (
-          <div className="w-full h-full rounded-xl bg-gradient-to-br from-cyan-100 to-teal-50 animate-pulse flex flex-col items-center justify-center gap-2">
-            <Sparkles className="w-8 h-8 text-[#00838F] animate-spin" />
-            <span className="text-xs font-bold text-[#00838F]">
+          <div className="w-full h-full rounded-xl bg-gradient-to-br from-rose-100 to-rose-50 animate-pulse flex flex-col items-center justify-center gap-2">
+            <Sparkles className="w-8 h-8 text-[#4B5320] animate-spin" />
+            <span className="text-xs font-bold text-[#4B5320]">
               Generating Styled UPI QR...
             </span>
           </div>
@@ -205,11 +205,11 @@ export default function PaymentQRCard({
       </div>
 
       {/* Student Name + Reg No below QR */}
-      <div className="text-center p-3 rounded-2xl bg-cyan-50/80 dark:bg-slate-800/80 border border-cyan-500/20 mb-4">
+      <div className="text-center p-3 rounded-2xl bg-rose-50/80 dark:bg-slate-800/80 border border-[#4B5320]/20 mb-4">
         <div className="text-base font-bold text-slate-900 dark:text-white">
           {student.name}
         </div>
-        <div className="text-xs font-mono-code font-semibold text-[#00838F] dark:text-cyan-300">
+        <div className="text-xs font-mono-code font-semibold text-[#4B5320] dark:text-lime-300">
           {student.regNo} • +91 {student.mobile}
         </div>
         <div className="text-[11px] text-slate-500 mt-1 truncate">
@@ -222,25 +222,25 @@ export default function PaymentQRCard({
         <button
           type="button"
           onClick={handleDownloadPng}
-          className="py-2 px-3 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
+          className="py-2 px-3 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
         >
-          <Download className="w-3.5 h-3.5 text-[#00838F]" /> Download PNG
+          <Download className="w-3.5 h-3.5 text-[#4B5320]" /> Download PNG
         </button>
 
         <button
           type="button"
           onClick={() => window.print()}
-          className="py-2 px-3 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
+          className="py-2 px-3 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
         >
-          <Printer className="w-3.5 h-3.5 text-[#00838F]" /> Print QR
+          <Printer className="w-3.5 h-3.5 text-[#4B5320]" /> Print QR
         </button>
 
         <button
           type="button"
           onClick={handleCopyUpiId}
-          className="py-2 px-3 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
+          className="py-2 px-3 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center justify-center gap-1.5"
         >
-          <Copy className="w-3.5 h-3.5 text-[#00838F]" /> Copy UPI ID
+          <Copy className="w-3.5 h-3.5 text-[#4B5320]" /> Copy UPI ID
         </button>
 
         {!isPaid && (
@@ -249,7 +249,7 @@ export default function PaymentQRCard({
             onClick={() =>
               notify("Launching UPI payment app with pre-filled amount...", "info")
             }
-            className="py-2 px-3 rounded-xl bg-[#00838F]/15 text-[#00695C] dark:text-cyan-300 text-xs font-bold hover:bg-[#00838F] hover:text-white transition flex items-center justify-center gap-1.5"
+            className="py-2 px-3 rounded-xl bg-[#4B5320]/15 text-[#3B4219] dark:text-lime-300 text-xs font-bold hover:bg-[#4B5320] hover:text-white transition flex items-center justify-center gap-1.5"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Open in UPI App
           </a>
@@ -267,7 +267,7 @@ export default function PaymentQRCard({
           <button
             type="button"
             onClick={() => onMarkAsPaidClick(payment)}
-            className="water-ripple-btn crystal-hero-gradient text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md"
+            className="btn-shine brand-gradient text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md"
           >
             <CheckCircle2 className="w-3.5 h-3.5" /> Mark as Paid
           </button>
@@ -277,7 +277,7 @@ export default function PaymentQRCard({
           <button
             type="button"
             onClick={() => onDownloadReceiptClick(payment)}
-            className="col-span-2 sm:col-span-2 water-ripple-btn crystal-hero-gradient text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md"
+            className="col-span-2 sm:col-span-2 btn-shine brand-gradient text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-md"
           >
             <FileText className="w-3.5 h-3.5" /> View / Download Official Receipt
           </button>
@@ -286,7 +286,7 @@ export default function PaymentQRCard({
 
       {/* Student-Side "I have paid" verification notification trigger */}
       {!isAdminOrStaff && !isPaid && (
-        <div className="mt-4 pt-3 border-t border-cyan-500/20 text-center">
+        <div className="mt-4 pt-3 border-t border-[#4B5320]/20 text-center">
           {claimedPaid ? (
             <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
               ✓ Payment notification sent! Your payment ({payment.invoiceNo || payment.receiptNo}) will be verified by admin shortly.
@@ -302,7 +302,7 @@ export default function PaymentQRCard({
                   setClaimedPaid(true);
                   onStudentClaimPaidClick?.(payment);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-[#00695C] text-white text-xs font-bold hover:opacity-95 transition shrink-0"
+                className="px-3.5 py-1.5 rounded-xl bg-[#3B4219] text-white text-xs font-bold hover:opacity-95 transition shrink-0"
               >
                 ✓ I Have Paid
               </button>

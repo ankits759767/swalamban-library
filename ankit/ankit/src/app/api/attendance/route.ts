@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "No student found with that Registration Number / QR Code. Try LIB2025-0001.",
+            "No student found with that Registration Number / QR Code.",
         },
         { status: 404 }
       );

@@ -18,7 +18,7 @@ import {
   AppStateData,
   HostelBedItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import { apiFetch } from "@/lib/apiClient";
 
 interface Props {
@@ -50,9 +50,9 @@ export default function HostelModule({
   const [floor, setFloor] = useState("3rd Floor Residency");
   const [capacity, setCapacity] = useState("2");
   const [rent, setRent] = useState("6200");
-  const [roomType, setRoomType] = useState("Double Crystal AC");
+  const [roomType, setRoomType] = useState("Double AC");
   const [amenities, setAmenities] = useState(
-    "Split AC, Twin Study Desks, Attached Geyser Bath, 300 Mbps Wi-Fi"
+    "AC, Study desks, Attached bath"
   );
 
   const openBedModal = (bed: HostelBedItem) => {
@@ -145,7 +145,7 @@ export default function HostelModule({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
             EXECUTIVE SCHOLAR RESIDENCY & MESS
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -156,7 +156,7 @@ export default function HostelModule({
         {role === "SUPER_ADMIN" && (
           <button
             onClick={() => setShowAddRoomModal(true)}
-            className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
+            className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
           >
             <Plus className="w-4 h-4" /> + Add Hostel Room
           </button>
@@ -165,7 +165,7 @@ export default function HostelModule({
 
       {/* Hostel KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="crystal-glass rounded-2xl p-5">
+        <div className="app-surface rounded-2xl p-5">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Total Residency Rooms
           </div>
@@ -177,11 +177,11 @@ export default function HostelModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5">
+        <div className="app-surface rounded-2xl p-5">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Occupied Hostel Beds
           </div>
-          <div className="text-2xl font-bold font-mono-code text-[#00838F] dark:text-cyan-300 mt-1">
+          <div className="text-2xl font-bold font-mono-code text-[#4B5320] dark:text-lime-300 mt-1">
             {data.stats.occupiedBeds} / {data.stats.totalBeds}
           </div>
           <div className="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
@@ -189,11 +189,11 @@ export default function HostelModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5">
+        <div className="app-surface rounded-2xl p-5">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Active Mess Subscribers
           </div>
-          <div className="text-2xl font-bold font-mono-code text-[#00695C] dark:text-teal-300 mt-1">
+          <div className="text-2xl font-bold font-mono-code text-[#3B4219] dark:text-lime-300 mt-1">
             {
               hostelStudents.filter(
                 (s) => s.foodPlan && s.foodPlan !== "None"
@@ -206,7 +206,7 @@ export default function HostelModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5">
+        <div className="app-surface rounded-2xl p-5">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Monthly Hostel Rent Roll
           </div>
@@ -228,7 +228,7 @@ export default function HostelModule({
       </div>
 
       {/* Visual Room & Bed Allotment Cards */}
-      <div className="crystal-glass-elevated rounded-3xl p-6">
+      <div className="app-surface-elevated rounded-3xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -270,12 +270,12 @@ export default function HostelModule({
             return (
               <div
                 key={room.id}
-                className="p-5 rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-cyan-500/25 flex flex-col justify-between shadow-sm"
+                className="p-5 rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-[#4B5320]/25 flex flex-col justify-between shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#00838F] dark:text-cyan-300">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#4B5320] dark:text-lime-300">
                         {room.floor} • {room.type}
                       </span>
                       <h4 className="text-lg font-bold text-slate-900 dark:text-white font-mono-code">
@@ -283,7 +283,7 @@ export default function HostelModule({
                       </h4>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="px-3 py-1 rounded-full bg-[#00838F]/15 text-[#00695C] dark:text-cyan-300 text-xs font-mono-code font-bold">
+                      <span className="px-3 py-1 rounded-full bg-[#4B5320]/15 text-[#3B4219] dark:text-lime-300 text-xs font-mono-code font-bold">
                         ₹{room.rent.toLocaleString("en-IN")}/bed
                       </span>
                       {role === "SUPER_ADMIN" && data.hostelRooms.length > 1 && (
@@ -346,9 +346,9 @@ export default function HostelModule({
                 </div>
 
                 {/* Roommate Pairing Info Footer */}
-                <div className="pt-3 border-t border-cyan-500/15 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-[#4B5320]/15 flex items-center justify-between text-xs">
                   <span className="text-slate-500 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#00838F]" />
+                    <Users className="w-3.5 h-3.5 text-[#4B5320]" />
                     {roomOccupants.length > 1
                       ? `Roommates: ${roomOccupants
                           .map((o) => o.name.split(" ")[0])
@@ -368,7 +368,7 @@ export default function HostelModule({
       </div>
 
       {/* Combined Library + Hostel Resident Directory Table */}
-      <div className="crystal-glass-elevated rounded-3xl p-6">
+      <div className="app-surface-elevated rounded-3xl p-6">
         <div className="mb-4">
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             Hostel Resident Scholars & Combined Library + Hostel Billing Profile
@@ -381,7 +381,7 @@ export default function HostelModule({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-cyan-500/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-[#4B5320]/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-3">Resident Scholar</th>
                 <th className="py-3.5 px-3">Room & Bed</th>
                 <th className="py-3.5 px-3">Roommate(s)</th>
@@ -392,7 +392,7 @@ export default function HostelModule({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10 text-xs">
+            <tbody className="divide-y divide-[#4B5320]/10 text-xs">
               {hostelStudents.map((stu) => {
                 const room = data.hostelRooms.find(
                   (r) => r.id === stu.hostelRoomId
@@ -422,13 +422,13 @@ export default function HostelModule({
                         <img
                           src={stu.photoUrl}
                           alt={stu.name}
-                          className="w-9 h-9 rounded-xl object-cover border border-[#00838F]"
+                          className="w-9 h-9 rounded-xl object-cover border border-[#4B5320]"
                         />
                         <div>
                           <div className="font-bold text-slate-900 dark:text-white">
                             {stu.name}
                           </div>
-                          <div className="text-[11px] font-mono-code text-[#00838F] dark:text-cyan-300">
+                          <div className="text-[11px] font-mono-code text-[#4B5320] dark:text-lime-300">
                             {stu.regNo} • Joined {stu.joinDate}
                           </div>
                         </div>
@@ -472,7 +472,7 @@ export default function HostelModule({
                     </td>
 
                     <td className="py-3.5 px-3">
-                      <div className="font-bold text-[#00838F] dark:text-cyan-300 font-mono-code">
+                      <div className="font-bold text-[#4B5320] dark:text-lime-300 font-mono-code">
                         Seat {seat?.seatNumber || "A1"}
                       </div>
                       <div className="text-[11px] text-slate-500">
@@ -481,7 +481,7 @@ export default function HostelModule({
                     </td>
 
                     <td className="py-3.5 px-3 text-right">
-                      <div className="font-mono-code font-bold text-sm text-[#00695C] dark:text-teal-300">
+                      <div className="font-mono-code font-bold text-sm text-[#3B4219] dark:text-lime-300">
                         ₹{combinedTotal.toLocaleString("en-IN")}/mo
                       </div>
                       <div className="text-[10px] text-slate-500">
@@ -505,10 +505,10 @@ export default function HostelModule({
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-mono-code font-bold text-[#00838F]">
+                  <span className="text-xs font-mono-code font-bold text-[#4B5320]">
                     HOSTEL BED ALLOTMENT
                   </span>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -536,8 +536,8 @@ export default function HostelModule({
                         onClick={() => setBedStatus(st)}
                         className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition ${
                           bedStatus === st
-                            ? "bg-[#00838F] text-white border-transparent"
-                            : "bg-white/80 dark:bg-slate-800 border-cyan-500/20"
+                            ? "bg-[#4B5320] text-white border-transparent"
+                            : "bg-white/80 dark:bg-slate-800 border-[#4B5320]/20"
                         }`}
                       >
                         {st}
@@ -556,7 +556,7 @@ export default function HostelModule({
                     <select
                       value={bedStudentId}
                       onChange={(e) => setBedStudentId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                     >
                       <option value="">-- Select Scholar --</option>
                       {data.students.map((s) => (
@@ -574,7 +574,7 @@ export default function HostelModule({
                     <select
                       value={bedFoodPlan}
                       onChange={(e) => setBedFoodPlan(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                     >
                       <option value="Full Mess (3 Meals + Evening Tea)">
                         Full Mess (3 Meals + Evening Tea)
@@ -594,7 +594,7 @@ export default function HostelModule({
                       type="number"
                       value={bedDeposit}
                       onChange={(e) => setBedDeposit(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                     />
                   </div>
                 </>
@@ -612,7 +612,7 @@ export default function HostelModule({
                   type="button"
                   disabled={savingBed}
                   onClick={handleSaveBedAllotment}
-                  className="crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {savingBed ? "Saving..." : "Save Bed Allotment"}
@@ -634,7 +634,7 @@ export default function HostelModule({
           >
             <form
               onSubmit={handleCreateRoom}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -659,7 +659,7 @@ export default function HostelModule({
                     value={roomNo}
                     onChange={(e) => setRoomNo(e.target.value)}
                     placeholder="e.g., CR-302"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
                 <div>
@@ -670,7 +670,7 @@ export default function HostelModule({
                     type="text"
                     value={floor}
                     onChange={(e) => setFloor(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
               </div>
@@ -688,12 +688,12 @@ export default function HostelModule({
                       if (e.target.value.includes("Double")) setCapacity("2");
                       if (e.target.value.includes("Triple")) setCapacity("3");
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   >
-                    <option value="Single Executive AC">
-                      Single Executive AC
+                    <option value="Single AC">
+                      Single AC
                     </option>
-                    <option value="Double Crystal AC">Double Crystal AC</option>
+                    <option value="Double AC">Double AC</option>
                     <option value="Triple Scholar Suite">
                       Triple Scholar Suite
                     </option>
@@ -707,7 +707,7 @@ export default function HostelModule({
                     type="number"
                     value={rent}
                     onChange={(e) => setRent(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
               </div>
@@ -720,7 +720,7 @@ export default function HostelModule({
                   type="text"
                   value={amenities}
                   onChange={(e) => setAmenities(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 />
               </div>
 
@@ -734,7 +734,7 @@ export default function HostelModule({
                 </button>
                 <button
                   type="submit"
-                  className="crystal-hero-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
+                  className="brand-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
                 >
                   Create Room & Beds
                 </button>

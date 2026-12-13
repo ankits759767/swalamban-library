@@ -1,29 +1,39 @@
 @import "tailwindcss";
 
+/*
+ * Dark mode is switched by the `.dark` class on <html> (the toggle in the header),
+ * not by the visitor's operating-system setting. Without this line Tailwind v4
+ * follows the OS, which made text white-on-white for people with a dark OS theme.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --swalamban-bg-start: #fff0f5;
-  --swalamban-bg-mid: #ffe4ec;
-  --swalamban-bg-end: #ffd6e4;
-  --army-olive: #4b5320;
-  --army-olive-dark: #353b16;
-  --army-gold: #c5a059;
-  --slate-ink: #1e293b;
+  /* Light pink page background */
+  --app-bg-start: #fff3f7;
+  --app-bg-mid: #ffe6ef;
+  --app-bg-end: #fdd6e5;
+  /* Brand: Army olive */
+  --app-olive: #4b5320;
+  --app-olive-dark: #3b4219;
+  --app-olive-light: #6b7a2f;
+  --app-gold: #d4af37;
+  --app-slate: #1a202c;
 }
 
 .dark {
-  --swalamban-bg-start: #1f1419;
-  --swalamban-bg-mid: #2b1821;
-  --swalamban-bg-end: #381d2a;
+  --app-bg-start: #1a1117;
+  --app-bg-mid: #22151d;
+  --app-bg-end: #2b1a25;
 }
 
 body {
   font-family: var(--font-inter), sans-serif;
-  color: #1e293b;
+  color: #1a202c;
   background: linear-gradient(
     135deg,
-    var(--swalamban-bg-start) 0%,
-    var(--swalamban-bg-mid) 52%,
-    var(--swalamban-bg-end) 100%
+    var(--app-bg-start) 0%,
+    var(--app-bg-mid) 52%,
+    var(--app-bg-end) 100%
   );
   background-attachment: fixed;
   min-height: 100vh;
@@ -41,61 +51,60 @@ h4,
   font-family: var(--font-jetbrains), monospace;
 }
 
-/* Light Pink Glass Surfaces */
-.crystal-glass {
-  background: rgba(255, 250, 252, 0.78);
+/* Frosted card surfaces */
+.app-surface {
+  background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 12px 32px -6px rgba(75, 83, 32, 0.1),
+  box-shadow: 0 12px 32px -6px rgba(190, 80, 120, 0.14),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
 }
 
-.dark .crystal-glass {
-  background: rgba(43, 24, 33, 0.78);
-  border: 1px solid rgba(244, 143, 177, 0.25);
+.dark .app-surface {
+  background: rgba(40, 24, 33, 0.78);
+  border: 1px solid rgba(244, 114, 182, 0.18);
   box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 0 rgba(244, 143, 177, 0.14);
+    inset 0 1px 0 0 rgba(244, 114, 182, 0.1);
   color: #fdf2f8;
 }
 
-.crystal-glass-elevated {
-  background: rgba(255, 252, 253, 0.88);
+.app-surface-elevated {
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.94);
-  box-shadow: 0 20px 44px -10px rgba(75, 83, 32, 0.14),
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 20px 44px -10px rgba(190, 80, 120, 0.2),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
 }
 
-.dark .crystal-glass-elevated {
-  background: rgba(38, 20, 29, 0.9);
-  border: 1px solid rgba(244, 143, 177, 0.28);
+.dark .app-surface-elevated {
+  background: rgba(34, 21, 29, 0.92);
+  border: 1px solid rgba(244, 114, 182, 0.25);
   box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.6);
   color: #fdf2f8;
 }
 
-/* Indian Army Olive & Gold Hero Gradient */
-.crystal-hero-gradient {
-  background: linear-gradient(135deg, #4b5320 0%, #2f3614 100%);
-  border: 1px solid rgba(197, 160, 89, 0.55);
-  box-shadow: 0 14px 30px -8px rgba(53, 59, 22, 0.4);
+/* Primary buttons and active tabs */
+.brand-gradient {
+  background: linear-gradient(135deg, #6b7a2f 0%, #4b5320 100%);
+  box-shadow: 0 16px 36px -8px rgba(59, 66, 25, 0.4);
 }
 
-/* Button hover ripple */
-.water-ripple-btn {
+/* Hover shine on buttons */
+.btn-shine {
   position: relative;
   overflow: hidden;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.water-ripple-btn::after {
+.btn-shine::after {
   content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(
     circle at center,
-    rgba(197, 160, 89, 0.35) 0%,
+    rgba(255, 255, 255, 0.38) 0%,
     transparent 70%
   );
   opacity: 0;
@@ -104,19 +113,19 @@ h4,
   pointer-events: none;
 }
 
-.water-ripple-btn:hover::after {
+.btn-shine:hover::after {
   opacity: 1;
   transform: scale(1.65);
 }
 
-/* Custom scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 228, 236, 0.6);
+  background: rgba(255, 228, 238, 0.6);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -125,5 +134,5 @@ h4,
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(75, 83, 32, 0.7);
+  background: rgba(59, 66, 25, 0.7);
 }

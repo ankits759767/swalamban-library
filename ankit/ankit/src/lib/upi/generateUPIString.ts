@@ -42,7 +42,7 @@ export function generateSignedInvoiceToken(
 }
 
 /**
- * Renders a high-resolution (360px+) scannable UPI QR Code with custom color and center Library Crystal Logo
+ * Renders a high-resolution (360px+) scannable UPI QR Code with custom color and centre label
  */
 export async function generateStyledQrWithLogo(options: {
   payload: string;
@@ -50,7 +50,7 @@ export async function generateStyledQrWithLogo(options: {
   logoUrl?: string;
   centerLabel?: string;
 }): Promise<string> {
-  const darkColor = options.qrColor || "#00838F";
+  const darkColor = options.qrColor || "#4B5320";
   try {
     const baseDataUrl = await QRCode.toDataURL(options.payload, {
       width: 360,
@@ -97,7 +97,7 @@ export async function generateStyledQrWithLogo(options: {
         ctx.fill();
         ctx.stroke();
 
-        // Inner crystal gradient pill
+        // Inner gradient pill
         const innerPad = 6;
         const grad = ctx.createLinearGradient(
           badgeX,
@@ -106,7 +106,7 @@ export async function generateStyledQrWithLogo(options: {
           badgeY + badgeSize
         );
         grad.addColorStop(0, darkColor);
-        grad.addColorStop(1, "#00695C");
+        grad.addColorStop(1, "#3B4219");
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.roundRect(
@@ -124,7 +124,7 @@ export async function generateStyledQrWithLogo(options: {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(
-          options.centerLabel || "CD",
+          options.centerLabel || "SPA",
           size / 2,
           size / 2 - 6
         );

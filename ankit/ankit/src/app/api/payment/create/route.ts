@@ -220,7 +220,7 @@ export async function POST(req: NextRequest) {
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {
-          error: `Rate limit reached (max 10 QR generations/min). Please retry in ${rateCheck.resetInSec}s.`,
+          error: `Too many requests. Please try again in ${rateCheck.resetInSec} seconds.`,
         },
         { status: 429 }
       );
@@ -229,13 +229,14 @@ export async function POST(req: NextRequest) {
     const allSettings = await db.select().from(settings);
     const settingsMap: Record<string, string> = {};
     for (const s of allSettings) settingsMap[s.key] = s.value;
-    const receiverUpiId = settingsMap.upi_id || "crystaldesk.sanctuary@icici";
+    const receiverUpiId = settingsMap.upi_id || "set-your-upi@bank";
     const receiverName =
-      settingsMap.display_name || "CrystalDesk Study Sanctuary";
+      settingsMap.display_name || "Swalamban Physical Academy";
 
     const todayStr = new Date().toISOString().split("T")[0];
     const existingPayments = await db.select().from(payments);
-    let nextSeq = 110 + existingPayments.length + 1;
+    let nextSeq = existingPayments.length + 1;
+    const docYear = new Date().getFullYear();
 
     // 3. Bulk Payment QR Generation
     if (action === "create_bulk") {
@@ -253,7 +254,7 @@ export async function POST(req: NextRequest) {
         if (stuRows.length === 0) continue;
         const stu = stuRows[0];
 
-        const invoiceNo = `INV-2025-${String(nextSeq++).padStart(4, "0")}`;
+        const invoiceNo = `INV-${docYear}-${String(nextSeq++).padStart(4, "0")}`;
         const qrRef = generateSignedInvoiceToken(stu.regNo, item.amount);
         const upiUri = generateUPIString({
           upiId: receiverUpiId,
@@ -348,7 +349,7 @@ export async function POST(req: NextRequest) {
     }
 
     const student = stuRows[0];
-    const invoiceNo = `INV-2025-${String(nextSeq).padStart(4, "0")}`;
+    const invoiceNo = `INV-${docYear}-${String(nextSeq).padStart(4, "0")}`;
     const qrRef = generateSignedInvoiceToken(
       student.regNo,
       parsedSingle.amount

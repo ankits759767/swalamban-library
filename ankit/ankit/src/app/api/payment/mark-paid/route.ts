@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const receiptNo = `RCPT-2025-${String(inv.id).padStart(4, "0")}`;
+    const receiptNo = `RCPT-${new Date().getFullYear()}-${String(inv.id).padStart(4, "0")}`;
     const cleanUtr =
       parsed.utr && parsed.utr.trim()
         ? parsed.utr.trim()

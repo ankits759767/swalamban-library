@@ -22,9 +22,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Swalamban Physical Academy | Training, Library & Hostel Portal",
+  title: "Swalamban Physical Academy | Study Library & Hostel",
   description:
-    "Swalamban Physical Academy portal for physical training, study library, seat & shift allotment, fee collection, and hostel management.",
+    "Swalamban Physical Academy: online admission, study seat and shift booking, hostel rooms and UPI fee payment.",
+  applicationName: "Swalamban Physical Academy",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${poppins.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="antialiased bg-[#FFE4EC] text-slate-900 selection:bg-[#4B5320] selection:text-[#F5E6C4]">
+      <body className="antialiased selection:bg-[#4B5320] selection:text-white">
         {children}
       </body>
     </html>

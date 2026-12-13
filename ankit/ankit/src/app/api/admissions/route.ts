@@ -19,21 +19,26 @@ import {
   payments,
   notifications,
   auditLog,
+  settings,
 } from "@/db/schema";
 import { ensureDatabaseSeeded } from "@/db/seed";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { ZodError } from "zod";
 import { AdmissionSchema } from "@/lib/validation/schemas";
 import { validateCsrfRequest } from "@/lib/auth/csrf";
 import { extractRequestMeta } from "@/lib/auth/rbac";
 import { logSafeError } from "@/lib/logger";
+import { toPublicPaymentSettings } from "@/lib/paymentSettings";
 
 export const dynamic = "force-dynamic";
+
+/** A problem the applicant can fix (seat taken, unknown shift…). */
+class AdmissionConflictError extends Error {}
 
 export async function GET() {
   try {
     await ensureDatabaseSeeded();
-    const [allHalls, allShifts, allSeats, allFeePlans, allRooms, allBeds] =
+    const [allHalls, allShifts, allSeats, allFeePlans, allRooms, allBeds, allSettings] =
       await Promise.all([
         db.select().from(halls).orderBy(asc(halls.id)),
         db.select().from(shifts).orderBy(asc(shifts.id)),
@@ -41,6 +46,7 @@ export async function GET() {
         db.select().from(feePlans).orderBy(asc(feePlans.id)),
         db.select().from(hostelRooms).orderBy(asc(hostelRooms.id)),
         db.select().from(hostelBeds).orderBy(asc(hostelBeds.id)),
+        db.select().from(settings),
       ]);
 
     // Strip studentId from hostelBeds for public view
@@ -70,19 +76,7 @@ export async function GET() {
       students: [],
       feePlans: allFeePlans,
       payments: [],
-      paymentSettings: {
-        upi_id: "crystaldesk.sanctuary@icici",
-        display_name: "CrystalDesk Study Sanctuary",
-        bank_account_name: "CrystalDesk Private Library & Residency",
-        bank_ifsc: "ICIC0000182",
-        qr_color: "#00838F",
-        qr_logo_url: "CD",
-        razorpay_key_id: "",
-        razorpay_key_secret: "",
-        library_address:
-          "Plot 18, Knowledge Crystal Enclave, Rajendra Nagar, New Delhi - 110060",
-        library_phone: "+91 98110-44200",
-      },
+      paymentSettings: toPublicPaymentSettings(allSettings),
       paymentLogs: [],
       auditLogs: [],
       attendance: [],
@@ -138,11 +132,20 @@ export async function POST(req: NextRequest) {
     const parsed = AdmissionSchema.parse(rawBody);
 
     const result = await db.transaction(async (tx) => {
-      const allStudents = await tx.select().from(students);
-      const nextNum = allStudents.length + 1;
-      const regNo = `LIB2025-${String(nextNum).padStart(4, "0")}`;
+      // One admission at a time: keeps registration numbers unique and
+      // stops two applicants from taking the same seat or bed.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(7001)`);
+
+      const existing = await tx.select({ regNo: students.regNo }).from(students);
+      const lastSerial = existing.reduce((max, row) => {
+        const serial = Number(row.regNo.split("-").pop());
+        return Number.isFinite(serial) && serial > max ? serial : max;
+      }, 0);
+      const nextNum = lastSerial + 1;
 
       const today = new Date();
+      const year = today.getFullYear();
+      const regNo = `SPA${year}-${String(nextNum).padStart(4, "0")}`;
       const joinDate = today.toISOString().split("T")[0];
 
       const monthsToAdd =
@@ -160,10 +163,51 @@ export async function POST(req: NextRequest) {
       const parsedHostelRoomId = parsed.hostelRoomId ?? null;
       const parsedHostelBedId = parsed.hostelBedId ?? null;
 
+      // Prices always come from the database, never from the browser.
+      if (!parsedShiftId) {
+        throw new AdmissionConflictError("Please select a shift.");
+      }
+      const [shift] = await tx.select().from(shifts).where(eq(shifts.id, parsedShiftId));
+      if (!shift) throw new AdmissionConflictError("The selected shift was not found.");
+
+      if (parsedSeatId) {
+        const [seat] = await tx.select().from(seats).where(eq(seats.id, parsedSeatId));
+        if (!seat) throw new AdmissionConflictError("The selected seat was not found.");
+        if (seat.status !== "Available") {
+          throw new AdmissionConflictError(
+            "This seat has just been taken. Please choose another seat."
+          );
+        }
+      }
+
+      let hostelFee = 0;
+      if (parsedHostelRoomId) {
+        const [room] = await tx
+          .select()
+          .from(hostelRooms)
+          .where(eq(hostelRooms.id, parsedHostelRoomId));
+        if (!room) throw new AdmissionConflictError("The selected hostel room was not found.");
+        hostelFee = room.rent * monthsToAdd;
+      }
+      if (parsedHostelBedId) {
+        const [bed] = await tx
+          .select()
+          .from(hostelBeds)
+          .where(eq(hostelBeds.id, parsedHostelBedId));
+        if (!bed || (parsedHostelRoomId && bed.roomId !== parsedHostelRoomId)) {
+          throw new AdmissionConflictError("The selected hostel bed was not found.");
+        }
+        if (bed.status !== "Available") {
+          throw new AdmissionConflictError(
+            "This hostel bed has just been taken. Please choose another bed."
+          );
+        }
+      }
+
       const defaultPhoto =
         parsed.photoUrl && parsed.photoUrl.trim().length > 0
           ? parsed.photoUrl
-          : "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80";
+          : "/avatar-placeholder.svg";
 
       const [newStudent] = await tx
         .insert(students)
@@ -174,7 +218,7 @@ export async function POST(req: NextRequest) {
           mobile: parsed.mobile.trim(),
           email: parsed.email.trim().toLowerCase(),
           address: parsed.address.trim(),
-          examTarget: parsed.examTarget || "UPSC Civil Services",
+          examTarget: parsed.examTarget || "General",
           photoUrl: defaultPhoto,
           idProofUrl:
             parsed.idProofUrl ||
@@ -206,45 +250,21 @@ export async function POST(req: NextRequest) {
           .where(eq(hostelBeds.id, parsedHostelBedId));
       }
 
-      let libraryFee = 1500;
-      if (parsedShiftId) {
-        const shiftRows = await tx
-          .select()
-          .from(shifts)
-          .where(eq(shifts.id, parsedShiftId));
-        if (shiftRows.length > 0) {
-          libraryFee = shiftRows[0].price * monthsToAdd;
-          if (monthsToAdd === 3) libraryFee = Math.round(libraryFee * 0.92);
-          if (monthsToAdd === 6) libraryFee = Math.round(libraryFee * 0.86);
-        }
-      }
-
-      let hostelFee = 0;
-      if (parsedHostelRoomId) {
-        const roomRows = await tx
-          .select()
-          .from(hostelRooms)
-          .where(eq(hostelRooms.id, parsedHostelRoomId));
-        if (roomRows.length > 0) {
-          hostelFee = roomRows[0].rent * monthsToAdd;
-        }
-      }
+      let libraryFee = shift.price * monthsToAdd;
+      if (monthsToAdd === 3) libraryFee = Math.round(libraryFee * 0.92);
+      if (monthsToAdd === 6) libraryFee = Math.round(libraryFee * 0.86);
 
       const totalAmount =
         libraryFee + hostelFee + Number(parsed.securityDeposit || 0);
-      const isPaid = (parsed.paymentStatus || "Paid") === "Paid";
-      const receiptNo = `${isPaid ? "RCP" : "INV"}-2025-${String(
-        110 + nextNum
-      ).padStart(4, "0")}`;
-      const qrRef = `UPI-CRYSTAL-2025-${Math.floor(
-        10000 + Math.random() * 90000
-      )}`;
+      const qrRef = `UPI-SWL-${year}-${Math.floor(10000 + Math.random() * 90000)}`;
 
+      // A visitor can never mark their own fee as paid. Every public admission
+      // starts as "Pending"; staff confirm it after checking the UPI transaction.
       const [createdPayment] = await tx
         .insert(payments)
         .values({
           studentId: newStudent.id,
-          invoiceNo: receiptNo,
+          invoiceNo: `INV-${year}-NEW`,
           amount: totalAmount,
           purpose: hostelFee > 0 ? "Admission + Hostel" : "Admission",
           period: parsed.billingDuration || "Monthly",
@@ -255,20 +275,28 @@ export async function POST(req: NextRequest) {
               ? `${parsed.billingDuration || "Monthly"} Combined`
               : parsed.billingDuration || "Monthly",
           mode: parsed.paymentMode || "UPI QR",
-          status: isPaid ? "Paid" : "Pending",
+          status: "Pending",
           qrRef,
-          paidAt: isPaid ? joinDate : null,
+          utr: parsed.utr ? parsed.utr : null,
+          paidAt: null,
           dueDate: joinDate,
-          receiptNo,
+          receiptNo: `INV-${year}-NEW`,
         })
+        .returning();
+
+      const documentNo = `INV-${year}-${String(createdPayment.id).padStart(4, "0")}`;
+      const [numberedPayment] = await tx
+        .update(payments)
+        .set({ invoiceNo: documentNo, receiptNo: documentNo })
+        .where(eq(payments.id, createdPayment.id))
         .returning();
 
       await tx.insert(notifications).values({
         studentId: newStudent.id,
-        title: `Admission Confirmed — ${regNo}`,
-        message: `Welcome ${newStudent.name}! Your registration ${regNo} is active until ${expiryDate}. Amount ₹${totalAmount.toLocaleString(
+        title: `Admission Received — ${regNo}`,
+        message: `Welcome ${newStudent.name}! Your registration ${regNo} is saved. Fee ₹${totalAmount.toLocaleString(
           "en-IN"
-        )} (${isPaid ? "Paid" : "Pending"}).`,
+        )} is pending; it is confirmed once the academy verifies your payment.`,
         type: "ADMISSION",
         read: false,
       });
@@ -285,12 +313,13 @@ export async function POST(req: NextRequest) {
           regNo: newStudent.regNo,
           seatId: newStudent.seatId,
           amount: totalAmount,
+          paymentStatus: "Pending",
         }),
         ip,
         userAgent,
       });
 
-      return { student: newStudent, payment: createdPayment };
+      return { student: newStudent, payment: numberedPayment };
     });
 
     return NextResponse.json(result);
@@ -304,6 +333,9 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
+    }
+    if (error instanceof AdmissionConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
     }
     logSafeError("POST /api/admissions", error, { ip });
     return NextResponse.json(

@@ -16,7 +16,7 @@ export function validateUpiId(upiId: string): {
     return {
       valid: false,
       error:
-        "Invalid UPI ID format. Expected format like crystaldesk@icici, library@ybl, or 9876543210@paytm.",
+        "Invalid UPI ID format. Expected format like yourname@bank, library@ybl, or 9876543210@paytm.",
     };
   }
   return { valid: true };

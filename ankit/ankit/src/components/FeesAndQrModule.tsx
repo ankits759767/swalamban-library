@@ -1,5 +1,6 @@
 "use client";
 
+import { monthLabel } from "@/lib/dates";
 import PaymentQrPreview from "@/components/payment/PaymentQrPreview";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,10 +27,10 @@ import {
   PaymentItem,
   StudentItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import { apiFetch } from "@/lib/apiClient";
 import {
-  generateCrystalQrDataUrl,
+  generateQrDataUrl,
   buildUpiPaymentUri,
   buildStudentIdQrPayload,
   downloadPrintableA6IdCardPdf,
@@ -85,7 +86,7 @@ export default function FeesAndQrModule({
   // Bulk Payment QR Selection State
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
   const [bulkPurpose, setBulkPurpose] = useState<string>("Library Fee");
-  const [bulkPeriod, setBulkPeriod] = useState<string>("Apr 2025");
+  const [bulkPeriod, setBulkPeriod] = useState<string>(monthLabel());
   const [bulkProcessing, setBulkProcessing] = useState<boolean>(false);
 
   // Multi-Purpose QR Hub State ("qr" tab)
@@ -99,7 +100,7 @@ export default function FeesAndQrModule({
   const [scannedPreview, setScannedPreview] = useState<StudentItem | null>(
     null
   );
-  const [scanInputRegNo, setScanInputRegNo] = useState<string>("LIB2025-0001");
+  const [scanInputRegNo, setScanInputRegNo] = useState<string>("");
   const [attendanceGateQrImg, setAttendanceGateQrImg] = useState<string>("");
   const [markingAttendance, setMarkingAttendance] = useState(false);
   const [customUpiAmount, setCustomUpiAmount] = useState<string>("2600");
@@ -145,28 +146,30 @@ export default function FeesAndQrModule({
         joinDate: currentQrStudent.joinDate,
         expiryDate: currentQrStudent.expiryDate,
       });
-      generateCrystalQrDataUrl(payload, "#006064").then(setStudentIdQrImg);
+      generateQrDataUrl(payload, "#3B4219").then(setStudentIdQrImg);
     }
   }, [currentQrStudent, data.seats, data.shifts, data.payments]);
 
   useEffect(() => {
-    generateCrystalQrDataUrl(
-      `CRYSTALDESK-GATE-CHECKIN|${new Date().toISOString().split("T")[0]}|HALL-A`,
-      "#00695C"
+    generateQrDataUrl(
+      `SWALAMBAN-GATE-CHECKIN|${new Date().toISOString().split("T")[0]}|HALL-A`,
+      "#3B4219"
     ).then(setAttendanceGateQrImg);
   }, []);
 
   useEffect(() => {
     if (currentQrStudent) {
       const uri = buildUpiPaymentUri({
+        upiId: data.paymentSettings.upi_id,
+        payeeName: data.paymentSettings.display_name,
         studentName: currentQrStudent.name,
         regNo: currentQrStudent.regNo,
         amount: Number(customUpiAmount || 1500),
         receiptNo: `QRC-${currentQrStudent.regNo.slice(-4)}`,
       });
-      generateCrystalQrDataUrl(uri, "#006064").then(setCustomUpiQrImg);
+      generateQrDataUrl(uri, "#3B4219").then(setCustomUpiQrImg);
     }
-  }, [currentQrStudent, customUpiAmount]);
+  }, [currentQrStudent, customUpiAmount, data.paymentSettings.upi_id, data.paymentSettings.display_name]);
 
   const openReceiptModalForPayment = (pay: PaymentItem) => {
     const stu =
@@ -390,7 +393,7 @@ export default function FeesAndQrModule({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `CrystalDesk_Payment_History_${
+    link.download = `Swalamban_Payment_History_${
       new Date().toISOString().split("T")[0]
     }.csv`;
     document.body.appendChild(link);
@@ -435,7 +438,7 @@ export default function FeesAndQrModule({
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
               MULTI-PURPOSE 3-IN-1 QR ENGINE
             </span>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -456,8 +459,8 @@ export default function FeesAndQrModule({
                 }
                 className={`px-4 py-2.5 rounded-xl text-xs font-bold transition ${
                   qrMode === t.id
-                    ? "crystal-hero-gradient text-white shadow-md"
-                    : "crystal-glass text-slate-700 dark:text-slate-200"
+                    ? "brand-gradient text-white shadow-md"
+                    : "app-surface text-slate-700 dark:text-slate-200"
                 }`}
               >
                 {t.label}
@@ -468,7 +471,7 @@ export default function FeesAndQrModule({
 
         {qrMode === "id_card" && currentQrStudent && stuDetails && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 crystal-glass-elevated rounded-3xl p-6 space-y-5">
+            <div className="lg:col-span-5 app-surface-elevated rounded-3xl p-6 space-y-5">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                 Select Scholar to Generate / Print A6 ID Card
               </h3>
@@ -482,7 +485,7 @@ export default function FeesAndQrModule({
                     setSelectedQrStudentId(Number(e.target.value));
                     setScannedPreview(null);
                   }}
-                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-semibold"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-semibold"
                 >
                   {data.students.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -492,8 +495,8 @@ export default function FeesAndQrModule({
                 </select>
               </div>
 
-              <div className="p-4 rounded-2xl bg-cyan-50/75 dark:bg-slate-800/70 border border-cyan-500/20 space-y-2 text-xs">
-                <div className="font-bold text-[#00695C] dark:text-cyan-300">
+              <div className="p-4 rounded-2xl bg-rose-50/75 dark:bg-slate-800/70 border border-[#4B5320]/20 space-y-2 text-xs">
+                <div className="font-bold text-[#3B4219] dark:text-lime-300">
                   Embedded QR Payload Verification
                 </div>
                 <p className="text-slate-600 dark:text-slate-300">
@@ -508,7 +511,7 @@ export default function FeesAndQrModule({
                         "success"
                       );
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-[#00838F] text-white font-bold flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl bg-[#4B5320] text-white font-bold flex items-center gap-1.5"
                   >
                     <ScanLine className="w-3.5 h-3.5" /> Simulate QR Scan Output
                   </button>
@@ -534,7 +537,7 @@ export default function FeesAndQrModule({
                         "success"
                       );
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-[#00695C] text-white font-bold flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl bg-[#3B4219] text-white font-bold flex items-center gap-1.5"
                   >
                     <Printer className="w-3.5 h-3.5" /> Print / Download A6 PDF
                   </button>
@@ -568,10 +571,10 @@ export default function FeesAndQrModule({
             </div>
 
             <div className="lg:col-span-7 flex justify-center">
-              <div className="w-full max-w-md rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#00838F]/40 shadow-2xl">
-                <div className="crystal-hero-gradient p-6 text-white text-center relative">
+              <div className="w-full max-w-md rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#4B5320]/40 shadow-2xl">
+                <div className="brand-gradient p-6 text-white text-center relative">
                   <div className="text-[11px] font-bold tracking-widest uppercase opacity-90">
-                    CRYSTALDESK PRIVATE LIBRARY & HOSTEL
+                    SWALAMBAN PHYSICAL ACADEMY
                   </div>
                   <div className="text-xl font-bold mt-0.5">
                     OFFICIAL SCHOLAR ID CARD (A6)
@@ -595,10 +598,10 @@ export default function FeesAndQrModule({
                     {currentQrStudent.mobile}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-3 my-5 text-left text-xs bg-cyan-50/80 dark:bg-slate-800/80 p-4 rounded-2xl border border-cyan-500/20">
+                  <div className="grid grid-cols-2 gap-3 my-5 text-left text-xs bg-rose-50/80 dark:bg-slate-800/80 p-4 rounded-2xl border border-[#4B5320]/20">
                     <div>
                       <span className="text-slate-500 block">Seat Allotted</span>
-                      <span className="font-bold font-mono-code text-sm text-[#00838F] dark:text-cyan-300">
+                      <span className="font-bold font-mono-code text-sm text-[#4B5320] dark:text-lime-300">
                         {stuDetails.seatNumber}
                       </span>
                     </div>
@@ -628,7 +631,7 @@ export default function FeesAndQrModule({
                     <img
                       src={studentIdQrImg}
                       alt="Student QR"
-                      className="w-44 h-44 mx-auto rounded-2xl border border-cyan-500/30 p-2 bg-white shadow-inner"
+                      className="w-44 h-44 mx-auto rounded-2xl border border-[#4B5320]/30 p-2 bg-white shadow-inner"
                     />
                   )}
                   <div className="text-[11px] text-slate-500 mt-3">
@@ -642,20 +645,20 @@ export default function FeesAndQrModule({
 
         {qrMode === "attendance" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 crystal-glass-elevated rounded-3xl p-6 space-y-5">
+            <div className="lg:col-span-5 app-surface-elevated rounded-3xl p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#00838F]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#4B5320]">
                     ENTRY GATE TERMINAL
                   </span>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     QR Attendance Check-In / Out
                   </h3>
                 </div>
-                <ScanLine className="w-6 h-6 text-[#00838F]" />
+                <ScanLine className="w-6 h-6 text-[#4B5320]" />
               </div>
 
-              <div className="text-center p-4 rounded-2xl bg-white dark:bg-slate-900 border border-cyan-500/25">
+              <div className="text-center p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#4B5320]/25">
                 {attendanceGateQrImg && (
                   <img
                     src={attendanceGateQrImg}
@@ -680,13 +683,13 @@ export default function FeesAndQrModule({
                     type="text"
                     value={scanInputRegNo}
                     onChange={(e) => setScanInputRegNo(e.target.value)}
-                    placeholder="LIB2025-0001"
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code uppercase"
+                    placeholder="Registration No."
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code uppercase"
                   />
                   <button
                     disabled={markingAttendance}
                     onClick={() => handleTriggerAttendanceScan(scanInputRegNo)}
-                    className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md"
+                    className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-md"
                   >
                     {markingAttendance ? "Scanning..." : "Scan QR Now"}
                   </button>
@@ -705,7 +708,7 @@ export default function FeesAndQrModule({
                           setScanInputRegNo(stu.regNo);
                           handleTriggerAttendanceScan(stu.regNo);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-[#00838F] hover:text-white text-[11px] font-mono-code font-bold text-[#00695C] dark:text-cyan-300 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-[#4B5320] hover:text-white text-[11px] font-mono-code font-bold text-[#3B4219] dark:text-lime-300 transition"
                       >
                         {stu.regNo} ({stu.name.split(" ")[0]})
                       </button>
@@ -715,7 +718,7 @@ export default function FeesAndQrModule({
               </div>
             </div>
 
-            <div className="lg:col-span-7 crystal-glass-elevated rounded-3xl p-6">
+            <div className="lg:col-span-7 app-surface-elevated rounded-3xl p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -734,7 +737,7 @@ export default function FeesAndQrModule({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-cyan-500/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-[#4B5320]/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th className="py-3 px-3">Scholar</th>
                       <th className="py-3 px-3">Seat</th>
                       <th className="py-3 px-3">Check-In</th>
@@ -742,7 +745,7 @@ export default function FeesAndQrModule({
                       <th className="py-3 px-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-cyan-500/10 text-xs">
+                  <tbody className="divide-y divide-[#4B5320]/10 text-xs">
                     {data.attendance.map((att) => {
                       const stu = data.students.find(
                         (s) => s.id === att.studentId
@@ -760,7 +763,7 @@ export default function FeesAndQrModule({
                               {stu?.regNo}
                             </div>
                           </td>
-                          <td className="py-3 px-3 font-mono-code font-bold text-[#00838F] dark:text-cyan-300">
+                          <td className="py-3 px-3 font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
                             {att.seatNumber}
                           </td>
                           <td className="py-3 px-3 font-mono-code text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -794,7 +797,7 @@ export default function FeesAndQrModule({
 
         {qrMode === "upi" && currentQrStudent && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 crystal-glass-elevated rounded-3xl p-6 space-y-4">
+            <div className="lg:col-span-6 app-surface-elevated rounded-3xl p-6 space-y-4">
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                 Dynamic UPI Payment QR Generator
               </h3>
@@ -810,7 +813,7 @@ export default function FeesAndQrModule({
                   onChange={(e) =>
                     setSelectedQrStudentId(Number(e.target.value))
                   }
-                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 >
                   {data.students.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -827,7 +830,7 @@ export default function FeesAndQrModule({
                   type="number"
                   value={customUpiAmount}
                   onChange={(e) => setCustomUpiAmount(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code font-bold"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code font-bold"
                 />
               </div>
               <button
@@ -836,7 +839,7 @@ export default function FeesAndQrModule({
                   setReceiveTargetStudent(currentQrStudent);
                   setShowReceiveModal(true);
                 }}
-                className="water-ripple-btn crystal-hero-gradient text-white px-5 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
+                className="btn-shine brand-gradient text-white px-5 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
               >
                 <QrCode className="w-4 h-4" /> Create Tracked Invoice & Receive
                 Payment QR
@@ -844,8 +847,8 @@ export default function FeesAndQrModule({
             </div>
 
             <div className="lg:col-span-6 flex justify-center">
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-[#00838F]/35 shadow-2xl text-center max-w-sm w-full">
-                <div className="text-xs font-bold uppercase tracking-widest text-[#00838F]">
+              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-[#4B5320]/35 shadow-2xl text-center max-w-sm w-full">
+                <div className="text-xs font-bold uppercase tracking-widest text-[#4B5320]">
                   SCAN & PAY INSTANT UPI
                 </div>
                 <div className="text-base font-bold text-slate-900 dark:text-white mt-1">
@@ -855,10 +858,10 @@ export default function FeesAndQrModule({
                   <img
                     src={customUpiQrImg}
                     alt="Dynamic UPI QR"
-                    className="w-56 h-56 mx-auto my-4 rounded-2xl border border-cyan-500/30 p-2 bg-white"
+                    className="w-56 h-56 mx-auto my-4 rounded-2xl border border-[#4B5320]/30 p-2 bg-white"
                   />
                 )}
-                <div className="text-2xl font-bold font-mono-code text-[#00695C] dark:text-cyan-300">
+                <div className="text-2xl font-bold font-mono-code text-[#3B4219] dark:text-lime-300">
                   ₹{Number(customUpiAmount || 0).toLocaleString("en-IN")}.00
                 </div>
                 <div className="text-xs text-slate-500 mt-1">
@@ -879,7 +882,7 @@ export default function FeesAndQrModule({
       {/* Header & Primary Action Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300 flex items-center gap-1.5">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> DIRECT MERCHANT UPI PAYMENT
             RECEIVE QR MODULE
           </span>
@@ -888,7 +891,7 @@ export default function FeesAndQrModule({
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
             Payee UPI:{" "}
-            <span className="font-mono-code font-bold text-[#00838F] dark:text-cyan-300">
+            <span className="font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
               {data.paymentSettings.upi_id}
             </span>{" "}
             ({data.paymentSettings.display_name})
@@ -898,7 +901,7 @@ export default function FeesAndQrModule({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handleExportCsv}
-            className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-[#00695C] dark:text-teal-300 hover:bg-white transition flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-[#3B4219] dark:text-lime-300 hover:bg-white transition flex items-center gap-1.5"
           >
             <FileSpreadsheet className="w-4 h-4" /> Export Excel / CSV
           </button>
@@ -908,7 +911,7 @@ export default function FeesAndQrModule({
               setReceiveTargetStudent(null);
               setShowReceiveModal(true);
             }}
-            className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
+            className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
           >
             <QrCode className="w-4 h-4" /> + Receive Payment (Generate UPI QR)
           </button>
@@ -917,7 +920,7 @@ export default function FeesAndQrModule({
 
       {/* Daily / Monthly Collection Summary KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="crystal-glass rounded-2xl p-5 border-l-4 border-l-emerald-500">
+        <div className="app-surface rounded-2xl p-5 border-l-4 border-l-emerald-500">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Today&apos;s Live Collection
           </div>
@@ -929,11 +932,11 @@ export default function FeesAndQrModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5 border-l-4 border-l-[#00838F]">
+        <div className="app-surface rounded-2xl p-5 border-l-4 border-l-[#4B5320]">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Monthly Total Verified
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold font-mono-code text-[#00838F] dark:text-cyan-300 mt-1">
+          <div className="text-2xl sm:text-3xl font-extrabold font-mono-code text-[#4B5320] dark:text-lime-300 mt-1">
             ₹{data.stats.totalRevenueCollected.toLocaleString("en-IN")}
           </div>
           <div className="text-xs text-slate-500 mt-1">
@@ -942,7 +945,7 @@ export default function FeesAndQrModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5 border-l-4 border-l-amber-500">
+        <div className="app-surface rounded-2xl p-5 border-l-4 border-l-amber-500">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Pending / Awaiting Scan
           </div>
@@ -959,7 +962,7 @@ export default function FeesAndQrModule({
           </div>
         </div>
 
-        <div className="crystal-glass rounded-2xl p-5 border-l-4 border-l-[#00695C]">
+        <div className="app-surface rounded-2xl p-5 border-l-4 border-l-[#3B4219]">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Bulk QR Generator Ready
           </div>
@@ -968,17 +971,17 @@ export default function FeesAndQrModule({
               ? `${selectedStudentIds.length} Scholars Selected`
               : `All ${data.students.length} Scholars`}
           </div>
-          <div className="text-xs text-[#00695C] dark:text-teal-300 font-semibold mt-1">
+          <div className="text-xs text-[#3B4219] dark:text-lime-300 font-semibold mt-1">
             ZIP Archive + A4 Sheet (6 QRs/Page)
           </div>
         </div>
       </div>
 
       {/* BULK PAYMENT QR GENERATOR PANEL */}
-      <div className="crystal-glass-elevated rounded-3xl p-5 sm:p-6 border border-[#00838F]/30">
+      <div className="app-surface-elevated rounded-3xl p-5 sm:p-6 border border-[#4B5320]/30">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl crystal-hero-gradient text-white flex items-center justify-center shadow">
+            <div className="w-10 h-10 rounded-2xl brand-gradient text-white flex items-center justify-center shadow">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -995,7 +998,7 @@ export default function FeesAndQrModule({
             <button
               type="button"
               onClick={handleSelectAllStudents}
-              className="px-3.5 py-2 rounded-xl crystal-glass text-xs font-bold text-[#00838F] dark:text-cyan-300"
+              className="px-3.5 py-2 rounded-xl app-surface text-xs font-bold text-[#4B5320] dark:text-lime-300"
             >
               {selectedStudentIds.length === data.students.length
                 ? "Deselect All"
@@ -1005,7 +1008,7 @@ export default function FeesAndQrModule({
             <select
               value={bulkPurpose}
               onChange={(e) => setBulkPurpose(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-xs font-bold"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-xs font-bold"
             >
               <option value="Library Fee">Purpose: Library Fee</option>
               <option value="Renewal">Purpose: Renewal</option>
@@ -1017,15 +1020,15 @@ export default function FeesAndQrModule({
               type="text"
               value={bulkPeriod}
               onChange={(e) => setBulkPeriod(e.target.value)}
-              placeholder="Period (e.g., Apr 2025)"
-              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-xs font-semibold w-32"
+              placeholder={`Period (e.g., ${monthLabel()})`}
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-xs font-semibold w-32"
             />
 
             <button
               type="button"
               disabled={bulkProcessing}
               onClick={() => handleBulkGenerateAndExport("zip")}
-              className="px-4 py-2 rounded-xl bg-[#00695C] hover:bg-[#004D40] text-white text-xs font-bold flex items-center gap-1.5 shadow transition disabled:opacity-50"
+              className="px-4 py-2 rounded-xl bg-[#3B4219] hover:bg-[#2F3615] text-white text-xs font-bold flex items-center gap-1.5 shadow transition disabled:opacity-50"
             >
               <Archive className="w-3.5 h-3.5" />
               {bulkProcessing ? "Generating..." : "Download Bulk QRs (.ZIP)"}
@@ -1035,7 +1038,7 @@ export default function FeesAndQrModule({
               type="button"
               disabled={bulkProcessing}
               onClick={() => handleBulkGenerateAndExport("print_sheet")}
-              className="water-ripple-btn crystal-hero-gradient text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition disabled:opacity-50"
+              className="btn-shine brand-gradient text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition disabled:opacity-50"
             >
               <Printer className="w-3.5 h-3.5" />
               {bulkProcessing
@@ -1057,15 +1060,15 @@ export default function FeesAndQrModule({
                 onClick={() => toggleStudentSelection(stu.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-2 ${
                   isSel
-                    ? "bg-[#00838F] text-white border-transparent shadow-sm"
-                    : "bg-white/75 dark:bg-slate-900/70 border-cyan-500/20 text-slate-700 dark:text-slate-300 hover:border-[#00838F]"
+                    ? "bg-[#4B5320] text-white border-transparent shadow-sm"
+                    : "bg-white/75 dark:bg-slate-900/70 border-[#4B5320]/20 text-slate-700 dark:text-slate-300 hover:border-[#4B5320]"
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={isSel}
                   readOnly
-                  className="rounded text-[#00838F] pointer-events-none"
+                  className="rounded text-[#4B5320] pointer-events-none"
                 />
                 <span>{stu.name}</span>
                 <span className="font-mono-code text-[10px] opacity-80">
@@ -1078,7 +1081,7 @@ export default function FeesAndQrModule({
       </div>
 
       {/* Filters Bar: Status, Purpose, Shift, Date Range & Search */}
-      <div className="crystal-glass rounded-2xl p-4 space-y-3">
+      <div className="app-surface rounded-2xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Status Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1094,7 +1097,7 @@ export default function FeesAndQrModule({
                 onClick={() => setStatusFilter(st.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
                   statusFilter === st.id
-                    ? "crystal-hero-gradient text-white shadow"
+                    ? "brand-gradient text-white shadow"
                     : "bg-white/75 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
               >
@@ -1111,17 +1114,17 @@ export default function FeesAndQrModule({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search student, Reg No, Receipt, UTR..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-white/85 dark:bg-slate-900 border border-cyan-500/25 text-xs"
+              className="w-full pl-9 pr-4 py-2 rounded-xl bg-white/85 dark:bg-slate-900 border border-[#4B5320]/25 text-xs"
             />
           </div>
         </div>
 
         {/* Secondary Filter Row: Purpose, Shift, Date Range */}
-        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-cyan-500/15 text-xs">
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#4B5320]/15 text-xs">
           <select
             value={purposeFilter}
             onChange={(e) => setPurposeFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-900 border border-cyan-500/25 font-semibold"
+            className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-900 border border-[#4B5320]/25 font-semibold"
           >
             <option value="ALL">All Purposes</option>
             <option value="Library Fee">Library Fee</option>
@@ -1135,7 +1138,7 @@ export default function FeesAndQrModule({
           <select
             value={shiftFilter}
             onChange={(e) => setShiftFilter(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-900 border border-cyan-500/25 font-semibold"
+            className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-900 border border-[#4B5320]/25 font-semibold"
           >
             <option value="ALL">All Study Shifts</option>
             {data.shifts.map((sh) => (
@@ -1146,20 +1149,20 @@ export default function FeesAndQrModule({
           </select>
 
           <div className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#00838F]" />
+            <Calendar className="w-3.5 h-3.5 text-[#4B5320]" />
             <span className="text-slate-500 font-medium">From:</span>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900 border border-cyan-500/25 text-xs"
+              className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900 border border-[#4B5320]/25 text-xs"
             />
             <span className="text-slate-500 font-medium">To:</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900 border border-cyan-500/25 text-xs"
+              className="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900 border border-[#4B5320]/25 text-xs"
             />
             {(dateFrom ||
               dateTo ||
@@ -1186,7 +1189,7 @@ export default function FeesAndQrModule({
       </div>
 
       {/* PAYMENT HISTORY TABLE */}
-      <div className="crystal-glass-elevated rounded-3xl p-6 overflow-hidden">
+      <div className="app-surface-elevated rounded-3xl p-6 overflow-hidden">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Payment History & QR Invoice Ledger ({filteredPayments.length}{" "}
@@ -1200,7 +1203,7 @@ export default function FeesAndQrModule({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-cyan-500/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-[#4B5320]/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="py-3.5 px-3">Date</th>
                 <th className="py-3.5 px-3">Student</th>
                 <th className="py-3.5 px-3">Amount</th>
@@ -1211,7 +1214,7 @@ export default function FeesAndQrModule({
                 <th className="py-3.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-cyan-500/10 text-xs">
+            <tbody className="divide-y divide-[#4B5320]/10 text-xs">
               {filteredPayments.map((inv) => {
                 const stu = data.students.find((s) => s.id === inv.studentId);
                 const seat = data.seats.find((se) => se.id === stu?.seatId);
@@ -1230,7 +1233,7 @@ export default function FeesAndQrModule({
                       <div className="font-bold text-slate-900 dark:text-white">
                         {stu?.name || "Scholar"}
                       </div>
-                      <div className="text-[11px] font-mono-code text-[#00838F] dark:text-cyan-300">
+                      <div className="text-[11px] font-mono-code text-[#4B5320] dark:text-lime-300">
                         {stu?.regNo} • Seat {seat?.seatNumber || "-"}
                       </div>
                     </td>
@@ -1277,7 +1280,7 @@ export default function FeesAndQrModule({
                       )}
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono-code font-bold text-[#00695C] dark:text-teal-300">
+                    <td className="py-3.5 px-3 font-mono-code font-bold text-[#3B4219] dark:text-lime-300">
                       {inv.receiptNo}
                     </td>
 
@@ -1286,7 +1289,7 @@ export default function FeesAndQrModule({
                         {/* View QR Card (shows active QR or grayed-out PAID stamp QR) */}
                         <button
                           onClick={() => setInspectQrPayment(inv)}
-                          className="px-2.5 py-1.5 rounded-xl crystal-glass text-[#00838F] dark:text-cyan-300 font-bold text-[11px] flex items-center gap-1 hover:bg-white transition"
+                          className="px-2.5 py-1.5 rounded-xl app-surface text-[#4B5320] dark:text-lime-300 font-bold text-[11px] flex items-center gap-1 hover:bg-white transition"
                           title="View UPI QR Card"
                         >
                           <QrCode className="w-3.5 h-3.5" /> View QR
@@ -1313,7 +1316,7 @@ export default function FeesAndQrModule({
                         <button
                           onClick={() => openReceiptModalForPayment(inv)}
                           title="View / Download Official Receipt"
-                          className="px-2.5 py-1.5 rounded-xl bg-[#00695C]/15 text-[#00695C] dark:text-teal-300 font-bold text-[11px] flex items-center gap-1 hover:bg-[#00695C] hover:text-white transition"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#3B4219]/15 text-[#3B4219] dark:text-lime-300 font-bold text-[11px] flex items-center gap-1 hover:bg-[#3B4219] hover:text-white transition"
                         >
                           <Download className="w-3.5 h-3.5" /> Receipt
                         </button>

@@ -16,13 +16,9 @@ import {
   Share2,
   Upload,
   Phone,
-  Mail,
   MapPin,
   CreditCard,
-  Wifi,
-  Zap,
   Lock,
-  Coffee,
   FileText,
   UserCheck,
 } from "lucide-react";
@@ -30,10 +26,13 @@ import {
   AppStateData,
   StudentItem,
   PaymentItem,
-} from "@/types/crystal";
+} from "@/types/app";
 import { apiFetch } from "@/lib/apiClient";
+import { PLACEHOLDER_UPI_ID } from "@/lib/paymentSettings";
+import BrandLogo from "@/components/brand/BrandLogo";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import {
-  generateCrystalQrDataUrl,
+  generateQrDataUrl,
   buildUpiPaymentUri,
   buildStudentIdQrPayload,
   downloadPrintableA6IdCardPdf,
@@ -50,13 +49,6 @@ interface Props {
   onOpenAuthModal: () => void;
 }
 
-const AVATAR_PRESETS = [
-  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80",
-];
-
 export default function LandingAndAdmissionView({
   data,
   mode,
@@ -72,10 +64,10 @@ export default function LandingAndAdmissionView({
   // Form fields
   const [fullName, setFullName] = useState("");
   const [fatherName, setFatherName] = useState("");
-  const [examTarget, setExamTarget] = useState("UPSC Civil Services (IAS)");
-  const [photoUrl, setPhotoUrl] = useState(AVATAR_PRESETS[0]);
+  const [examTarget, setExamTarget] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
   const [idProofType, setIdProofType] = useState("Aadhaar Card");
-  const [idProofNumber, setIdProofNumber] = useState("8842-9102-3319");
+  const [idProofNumber, setIdProofNumber] = useState("");
 
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
@@ -100,9 +92,10 @@ export default function LandingAndAdmissionView({
     "Monthly" | "Quarterly" | "Half-Yearly"
   >("Monthly");
 
-  const [paymentMode, setPaymentMode] = useState<
-    "UPI QR" | "Razorpay" | "PhonePe"
-  >("UPI QR");
+  const [paymentMode, setPaymentMode] = useState<"UPI QR" | "PhonePe">(
+    "UPI QR"
+  );
+  const [utr, setUtr] = useState("");
   const [upiQrUrl, setUpiQrUrl] = useState<string>("");
 
   // Step 5 Confirmation Output
@@ -159,18 +152,24 @@ export default function LandingAndAdmissionView({
   const computedTotal =
     computedLibraryFee + computedHostelFee + computedDeposit;
 
+  const receiverUpi = data.paymentSettings.upi_id;
+  const receiverName = data.paymentSettings.display_name;
+  const upiConfigured = receiverUpi !== PLACEHOLDER_UPI_ID;
+
   // Generate dynamic UPI QR when entering Step 4
   useEffect(() => {
-    if (step === 4) {
+    if (step === 4 && upiConfigured) {
       const uri = buildUpiPaymentUri({
+        upiId: receiverUpi,
+        payeeName: receiverName,
         studentName: fullName || "New Scholar",
-        regNo: `LIB2025-NEW`,
+        regNo: "NEW",
         amount: computedTotal,
         receiptNo: `ADM-${Date.now().toString().slice(-5)}`,
       });
-      generateCrystalQrDataUrl(uri, "#006064").then(setUpiQrUrl);
+      generateQrDataUrl(uri, "#3B4219").then(setUpiQrUrl);
     }
-  }, [step, fullName, computedTotal]);
+  }, [step, fullName, computedTotal, upiConfigured, receiverUpi, receiverName]);
 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -253,7 +252,7 @@ export default function LandingAndAdmissionView({
           securityDeposit: computedDeposit,
           billingDuration,
           paymentMode,
-          paymentStatus: "Paid",
+          utr,
         }),
       });
 
@@ -281,18 +280,18 @@ export default function LandingAndAdmissionView({
         }`,
         seatNumber: currentSeat?.seatNumber || "A1",
         hostelBed: currentHostelBed?.bedNo || "Day Scholar",
-        feeStatus: "Paid",
+        feeStatus: pay.status,
         joinDate: stu.joinDate,
         expiryDate: stu.expiryDate,
       });
 
-      const qrImg = await generateCrystalQrDataUrl(qrPayload, "#006064");
+      const qrImg = await generateQrDataUrl(qrPayload, "#3B4219");
       setStudentQrDataUrl(qrImg);
 
       await onRefresh();
       setStep(5);
       notify(
-        `Admission Confirmed! Registration No: ${stu.regNo} generated.`,
+        `Admission submitted! Registration No: ${stu.regNo}. The academy will confirm your payment.`,
         "success"
       );
     } catch {
@@ -308,7 +307,7 @@ export default function LandingAndAdmissionView({
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#00838F]/15 text-[#00695C] border border-[#00838F]/25 mb-2">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#4B5320]/15 text-[#3B4219] border border-[#4B5320]/25 mb-2">
               <Sparkles className="w-3.5 h-3.5" /> INSTANT QR ADMISSION PORTAL
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
@@ -320,14 +319,14 @@ export default function LandingAndAdmissionView({
           </div>
           <button
             onClick={() => setMode("landing")}
-            className="px-4 py-2.5 rounded-xl crystal-glass text-sm font-semibold text-[#00838F] dark:text-cyan-300 hover:bg-white/90 transition flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl app-surface text-sm font-semibold text-[#4B5320] dark:text-lime-300 hover:bg-white/90 transition flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" /> Back to Overview
           </button>
         </div>
 
         {/* 5-Step Progress Indicator */}
-        <div className="crystal-glass rounded-2xl p-4 sm:p-6 mb-8">
+        <div className="app-surface rounded-2xl p-4 sm:p-6 mb-8">
           <div className="grid grid-cols-5 gap-2">
             {[
               { num: 1, label: "1. Personal" },
@@ -343,7 +342,7 @@ export default function LandingAndAdmissionView({
                   key={item.num}
                   className={`flex flex-col sm:flex-row items-center gap-2 p-2.5 rounded-xl transition ${
                     active
-                      ? "crystal-hero-gradient text-white shadow-md"
+                      ? "brand-gradient text-white shadow-md"
                       : done
                       ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30"
                       : "bg-white/50 dark:bg-slate-800/50 text-slate-500"
@@ -352,7 +351,7 @@ export default function LandingAndAdmissionView({
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                       active
-                        ? "bg-white text-[#00838F]"
+                        ? "bg-white text-[#4B5320]"
                         : done
                         ? "bg-emerald-600 text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
@@ -377,7 +376,7 @@ export default function LandingAndAdmissionView({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8"
             >
               <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
                 Step 1: Scholar Personal & Identity Details
@@ -396,7 +395,7 @@ export default function LandingAndAdmissionView({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g.,Vikramaditya Kulkarni"
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 focus:outline-none focus:ring-2 focus:ring-[#00838F] text-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
                   />
                 </div>
 
@@ -409,7 +408,7 @@ export default function LandingAndAdmissionView({
                     value={fatherName}
                     onChange={(e) => setFatherName(e.target.value)}
                     placeholder="e.g., Rajesh Kulkarni"
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 focus:outline-none focus:ring-2 focus:ring-[#00838F] text-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
                   />
                 </div>
 
@@ -420,8 +419,18 @@ export default function LandingAndAdmissionView({
                   <select
                     value={examTarget}
                     onChange={(e) => setExamTarget(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 focus:outline-none focus:ring-2 focus:ring-[#00838F] text-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 focus:outline-none focus:ring-2 focus:ring-[#4B5320] text-sm"
                   >
+                    <option value="">Select (optional)</option>
+                    <option value="Defence (Army / Navy / Air Force)">
+                      Defence (Army / Navy / Air Force)
+                    </option>
+                    <option value="Police / Paramilitary">
+                      Police / Paramilitary
+                    </option>
+                    <option value="SSC / Railway / State Services">
+                      SSC / Railway / State Services
+                    </option>
                     <option value="UPSC Civil Services (IAS/IPS)">
                       UPSC Civil Services (IAS/IPS)
                     </option>
@@ -441,6 +450,7 @@ export default function LandingAndAdmissionView({
                     <option value="State Judiciary / PCS">
                       State Judiciary / PCS
                     </option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
 
@@ -452,7 +462,7 @@ export default function LandingAndAdmissionView({
                     <select
                       value={idProofType}
                       onChange={(e) => setIdProofType(e.target.value)}
-                      className="w-full px-3 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 text-sm"
+                      className="w-full px-3 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm"
                     >
                       <option value="Aadhaar Card">Aadhaar Card</option>
                       <option value="College ID Card">College ID Card</option>
@@ -469,28 +479,28 @@ export default function LandingAndAdmissionView({
                       value={idProofNumber}
                       onChange={(e) => setIdProofNumber(e.target.value)}
                       placeholder="XXXX-XXXX-8841"
-                      className="w-full px-3 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 text-sm font-mono-code"
+                      className="w-full px-3 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm font-mono-code"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Photo Upload + Preset Selector */}
-              <div className="mt-6 p-4 rounded-2xl bg-cyan-50/70 dark:bg-slate-800/60 border border-cyan-500/20 flex flex-col sm:flex-row items-center gap-5">
+              <div className="mt-6 p-4 rounded-2xl bg-rose-50/70 dark:bg-slate-800/60 border border-[#4B5320]/20 flex flex-col sm:flex-row items-center gap-5">
                 <img
-                  src={photoUrl}
+                  src={photoUrl || "/avatar-placeholder.svg"}
                   alt="Scholar Preview"
-                  className="w-20 h-20 rounded-2xl object-cover border-2 border-[#00838F] shadow-md"
+                  className="w-20 h-20 rounded-2xl object-cover border-2 border-[#4B5320] shadow-md"
                 />
                 <div className="flex-1">
                   <div className="text-sm font-bold text-slate-800 dark:text-white mb-1">
                     Scholar Passport Photograph & KYC Upload
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
-                    Upload a photo from your device or choose a verified avatar preset for your printable A6 ID card.
+                    Upload a clear passport-size photo from your device for your printable ID card (optional).
                   </p>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#00838F] text-white text-xs font-semibold hover:bg-[#00695C] transition">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4B5320] text-white text-xs font-semibold hover:bg-[#3B4219] transition">
                       <Upload className="w-3.5 h-3.5" /> Upload Photo / ID
                       <input
                         type="file"
@@ -499,24 +509,6 @@ export default function LandingAndAdmissionView({
                         className="hidden"
                       />
                     </label>
-                    {AVATAR_PRESETS.map((preset, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setPhotoUrl(preset)}
-                        className={`w-9 h-9 rounded-xl overflow-hidden border-2 transition ${
-                          photoUrl === preset
-                            ? "border-[#00838F] scale-110"
-                            : "border-transparent opacity-70 hover:opacity-100"
-                        }`}
-                      >
-                        <img
-                          src={preset}
-                          alt={`Preset ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ))}
                   </div>
                 </div>
               </div>
@@ -524,7 +516,7 @@ export default function LandingAndAdmissionView({
               <div className="mt-8 flex justify-end">
                 <button
                   onClick={() => validateAndAdvance(2)}
-                  className="water-ripple-btn crystal-hero-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
+                  className="btn-shine brand-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
                 >
                   Continue to Contact & Hostel <ArrowRight className="w-4 h-4" />
                 </button>
@@ -538,7 +530,7 @@ export default function LandingAndAdmissionView({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8"
             >
               <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
                 Step 2: Contact Details & Optional Hostel Residency
@@ -558,7 +550,7 @@ export default function LandingAndAdmissionView({
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder="9876543210"
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
 
@@ -570,8 +562,8 @@ export default function LandingAndAdmissionView({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="scholar@crystaldesk.in"
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 text-sm"
+                    placeholder="scholar@example.com"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
 
@@ -584,16 +576,16 @@ export default function LandingAndAdmissionView({
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="House No, Street, Sector / Enclave, City & PIN"
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-cyan-500/30 text-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
               </div>
 
               {/* Optional Hostel Residency Add-on */}
-              <div className="mt-6 p-5 rounded-2xl bg-white/75 dark:bg-slate-800/75 border border-cyan-500/30">
+              <div className="mt-6 p-5 rounded-2xl bg-white/75 dark:bg-slate-800/75 border border-[#4B5320]/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#00838F]/15 text-[#00838F] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[#4B5320]/15 text-[#4B5320] flex items-center justify-center">
                       <BedDouble className="w-5 h-5" />
                     </div>
                     <div>
@@ -622,7 +614,7 @@ export default function LandingAndAdmissionView({
                     }}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                       wantsHostel
-                        ? "bg-[#00838F] text-white"
+                        ? "bg-[#4B5320] text-white"
                         : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"
                     }`}
                   >
@@ -631,7 +623,7 @@ export default function LandingAndAdmissionView({
                 </div>
 
                 {wantsHostel && (
-                  <div className="mt-4 pt-4 border-t border-cyan-500/20 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="mt-4 pt-4 border-t border-[#4B5320]/20 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                         Select Available Hostel Bed
@@ -644,7 +636,7 @@ export default function LandingAndAdmissionView({
                           const bedObj = data.hostelBeds.find((b) => b.id === bId);
                           if (bedObj) setSelectedHostelRoomId(bedObj.roomId);
                         }}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                       >
                         {data.hostelBeds
                           .filter((b) => b.status === "Available")
@@ -668,7 +660,7 @@ export default function LandingAndAdmissionView({
                       <select
                         value={foodPlan}
                         onChange={(e) => setFoodPlan(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                       >
                         <option value="Full Mess (3 Meals + Evening Tea)">
                           Full Mess (3 Meals + Evening Tea)
@@ -688,13 +680,13 @@ export default function LandingAndAdmissionView({
               <div className="mt-8 flex justify-between">
                 <button
                   onClick={() => setStep(1)}
-                  className="px-5 py-3 rounded-xl crystal-glass text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
+                  className="px-5 py-3 rounded-xl app-surface text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
                 >
                   <ArrowLeft className="w-4 h-4" /> Previous
                 </button>
                 <button
                   onClick={() => validateAndAdvance(3)}
-                  className="water-ripple-btn crystal-hero-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
+                  className="btn-shine brand-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
                 >
                   Select Shift & Study Seat <ArrowRight className="w-4 h-4" />
                 </button>
@@ -708,7 +700,7 @@ export default function LandingAndAdmissionView({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8"
             >
               <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
                 Step 3: Choose Study Shift & Interactive Seat Selection
@@ -728,8 +720,8 @@ export default function LandingAndAdmissionView({
                       onClick={() => setSelectedShiftId(shift.id)}
                       className={`text-left p-4 rounded-2xl border transition ${
                         isSel
-                          ? "crystal-hero-gradient text-white border-transparent shadow-lg"
-                          : "bg-white/80 dark:bg-slate-800/80 border-cyan-500/25 hover:border-[#00838F]"
+                          ? "brand-gradient text-white border-transparent shadow-lg"
+                          : "bg-white/80 dark:bg-slate-800/80 border-[#4B5320]/25 hover:border-[#4B5320]"
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -738,7 +730,7 @@ export default function LandingAndAdmissionView({
                           className={`text-xs font-mono-code px-2 py-0.5 rounded-full ${
                             isSel
                               ? "bg-white/20 text-white"
-                              : "bg-cyan-100 dark:bg-slate-700 text-[#00838F] dark:text-cyan-300"
+                              : "bg-rose-100 dark:bg-slate-700 text-[#4B5320] dark:text-lime-300"
                           }`}
                         >
                           ₹{shift.price}/mo
@@ -747,7 +739,7 @@ export default function LandingAndAdmissionView({
                       <div
                         className={`text-xs flex items-center gap-1.5 ${
                           isSel
-                            ? "text-cyan-50"
+                            ? "text-lime-50"
                             : "text-slate-500 dark:text-slate-400"
                         }`}
                       >
@@ -760,9 +752,9 @@ export default function LandingAndAdmissionView({
               </div>
 
               {/* Billing Cycle Selector */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-cyan-50/75 dark:bg-slate-800/70 border border-cyan-500/20 mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50/75 dark:bg-slate-800/70 border border-[#4B5320]/20 mb-6">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#00695C] dark:text-cyan-300">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#3B4219] dark:text-lime-300">
                     Membership Billing Cycle
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -778,7 +770,7 @@ export default function LandingAndAdmissionView({
                         onClick={() => setBillingDuration(dur)}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                           billingDuration === dur
-                            ? "bg-[#00838F] text-white shadow"
+                            ? "bg-[#4B5320] text-white shadow"
                             : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200"
                         }`}
                       >
@@ -801,7 +793,7 @@ export default function LandingAndAdmissionView({
                       onClick={() => setSelectedHallId(h.id)}
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
                         selectedHallId === h.id
-                          ? "bg-[#00695C] text-white"
+                          ? "bg-[#3B4219] text-white"
                           : "bg-white/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                       }`}
                     >
@@ -825,7 +817,7 @@ export default function LandingAndAdmissionView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5 p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-cyan-500/20">
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5 p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-[#4B5320]/20">
                 {data.seats
                   .filter((s) => s.hallId === selectedHallId)
                   .map((seat) => {
@@ -839,7 +831,7 @@ export default function LandingAndAdmissionView({
                         onClick={() => setSelectedSeatId(seat.id)}
                         className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center justify-center ${
                           isPicked
-                            ? "bg-[#00838F] text-white border-[#00695C] ring-2 ring-offset-2 ring-[#00838F] scale-105 shadow-md"
+                            ? "bg-[#4B5320] text-white border-[#3B4219] ring-2 ring-offset-2 ring-[#4B5320] scale-105 shadow-md"
                             : isAvail
                             ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-900 dark:text-emerald-200 hover:bg-emerald-500/25"
                             : seat.status === "Occupied"
@@ -861,14 +853,14 @@ export default function LandingAndAdmissionView({
               <div className="mt-8 flex justify-between items-center">
                 <button
                   onClick={() => setStep(2)}
-                  className="px-5 py-3 rounded-xl crystal-glass text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
+                  className="px-5 py-3 rounded-xl app-surface text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
                 >
                   <ArrowLeft className="w-4 h-4" /> Previous
                 </button>
                 <div className="text-right">
                   <button
                     onClick={() => validateAndAdvance(4)}
-                    className="water-ripple-btn crystal-hero-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
+                    className="btn-shine brand-gradient text-white px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-lg"
                   >
                     Proceed to UPI QR Payment (₹
                     {computedTotal.toLocaleString("en-IN")}){" "}
@@ -885,22 +877,22 @@ export default function LandingAndAdmissionView({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-7">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 mb-3">
-                    <ShieldCheck className="w-4 h-4" /> 256-BIT ENCRYPTED FEE GATEWAY
+                    <ShieldCheck className="w-4 h-4" /> SECURE FEE PAYMENT
                   </span>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
                     Step 4: Scan & Pay via Dynamic UPI QR
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
-                    Your custom UPI QR code has been pre-filled with your selected shift, seat, and hostel components.
+                    Pay the amount below with any UPI app, then press Submit. Your seat is held for you and the academy confirms your payment.
                   </p>
 
                   {/* Summary Breakdown Card */}
-                  <div className="p-5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-cyan-500/25 space-y-3 mb-6">
+                  <div className="p-5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-[#4B5320]/25 space-y-3 mb-6">
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-600 dark:text-slate-400">
                         Scholar Name & Target:
@@ -913,7 +905,7 @@ export default function LandingAndAdmissionView({
                       <span className="text-slate-600 dark:text-slate-400">
                         Library Seat & Shift ({billingDuration}):
                       </span>
-                      <span className="font-bold text-[#00838F] dark:text-cyan-300">
+                      <span className="font-bold text-[#4B5320] dark:text-lime-300">
                         Seat {currentSeat?.seatNumber} • {currentShift?.name} — ₹
                         {computedLibraryFee.toLocaleString("en-IN")}
                       </span>
@@ -938,11 +930,11 @@ export default function LandingAndAdmissionView({
                         </div>
                       </>
                     )}
-                    <div className="pt-3 border-t border-cyan-500/20 flex justify-between items-center">
+                    <div className="pt-3 border-t border-[#4B5320]/20 flex justify-between items-center">
                       <span className="text-base font-bold text-slate-900 dark:text-white">
                         Total Payable Amount
                       </span>
-                      <span className="text-2xl font-bold font-mono-code text-[#00695C] dark:text-cyan-300">
+                      <span className="text-2xl font-bold font-mono-code text-[#3B4219] dark:text-lime-300">
                         ₹{computedTotal.toLocaleString("en-IN")}
                       </span>
                     </div>
@@ -953,16 +945,16 @@ export default function LandingAndAdmissionView({
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
                       Select Payment Channel
                     </label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {(["UPI QR", "Razorpay", "PhonePe"] as const).map((m) => (
+                    <div className="grid grid-cols-2 gap-3">
+                      {(["UPI QR", "PhonePe"] as const).map((m) => (
                         <button
                           key={m}
                           type="button"
                           onClick={() => setPaymentMode(m)}
                           className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
                             paymentMode === m
-                              ? "bg-[#00838F] text-white border-transparent shadow"
-                              : "bg-white/75 dark:bg-slate-800 border-cyan-500/25"
+                              ? "bg-[#4B5320] text-white border-transparent shadow"
+                              : "bg-white/75 dark:bg-slate-800 border-[#4B5320]/25"
                           }`}
                         >
                           {m}
@@ -971,21 +963,38 @@ export default function LandingAndAdmissionView({
                     </div>
                   </div>
 
+                  <div className="mb-6">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      UPI Transaction ID (optional)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={utr}
+                      onChange={(e) =>
+                        setUtr(e.target.value.replace(/\D/g, "").slice(0, 12))
+                      }
+                      placeholder="12-digit number shown in your UPI app after paying"
+                      className="w-full px-4 py-3 rounded-xl bg-white/85 dark:bg-slate-900/80 border border-[#4B5320]/30 text-sm font-mono-code"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Helps the academy confirm your payment faster.
+                    </p>
+                  </div>
+
                   <div className="flex items-center justify-between gap-4">
                     <button
                       onClick={() => setStep(3)}
-                      className="px-5 py-3 rounded-xl crystal-glass text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
+                      className="px-5 py-3 rounded-xl app-surface text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2"
                     >
                       <ArrowLeft className="w-4 h-4" /> Back
                     </button>
                     <button
                       disabled={submitting}
                       onClick={handleFinalSubmit}
-                      className="water-ripple-btn crystal-hero-gradient text-white px-6 py-3.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-xl disabled:opacity-50"
+                      className="btn-shine brand-gradient text-white px-6 py-3.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-xl disabled:opacity-50"
                     >
-                      {submitting
-                        ? "Generating Reg No & QR..."
-                        : `Confirm Payment & Generate ID Card`}
+                      {submitting ? "Submitting..." : "Submit Admission"}
                       <CheckCircle2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -993,28 +1002,34 @@ export default function LandingAndAdmissionView({
 
                 {/* Dynamic UPI QR Scan Card */}
                 <div className="lg:col-span-5">
-                  <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-[#00838F]/30 shadow-2xl text-center">
-                    <div className="text-xs font-bold uppercase tracking-widest text-[#00838F] mb-1">
-                      CRYSTALDESK DYNAMIC UPI QR
+                  <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-[#4B5320]/30 shadow-2xl text-center">
+                    <div className="text-xs font-bold uppercase tracking-widest text-[#4B5320] mb-1">
+                      UPI FEE PAYMENT QR
                     </div>
                     <div className="text-sm font-bold text-slate-900 dark:text-white mb-4">
                       Scan with GPay / PhonePe / Paytm / BHIM
                     </div>
-                    {upiQrUrl ? (
+                    {!upiConfigured ? (
+                      <div className="w-52 h-52 mx-auto rounded-2xl border border-dashed border-[#4B5320]/40 bg-rose-50 flex items-center justify-center p-4 text-xs text-slate-600">
+                        Online payment is not set up yet. Please contact the academy to pay your fee.
+                      </div>
+                    ) : upiQrUrl ? (
                       <img
                         src={upiQrUrl}
                         alt="Dynamic UPI QR"
-                        className="w-52 h-52 mx-auto rounded-2xl border border-cyan-500/30 p-2 bg-white shadow-inner"
+                        className="w-52 h-52 mx-auto rounded-2xl border border-[#4B5320]/30 p-2 bg-white shadow-inner"
                       />
                     ) : (
-                      <div className="w-52 h-52 mx-auto rounded-2xl bg-cyan-50 animate-pulse" />
+                      <div className="w-52 h-52 mx-auto rounded-2xl bg-rose-50 animate-pulse" />
                     )}
-                    <div className="mt-4 font-mono-code text-lg font-bold text-[#00695C] dark:text-cyan-300">
+                    <div className="mt-4 font-mono-code text-lg font-bold text-[#3B4219] dark:text-lime-300">
                       ₹{computedTotal.toLocaleString("en-IN")}.00
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      Merchant: crystaldesk.sanctuary@icici
-                    </div>
+                    {upiConfigured && (
+                      <div className="text-xs text-slate-500 mt-1">
+                        Pay to: {receiverUpi}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1026,7 +1041,7 @@ export default function LandingAndAdmissionView({
               key="step5"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8"
             >
               <div className="text-center max-w-2xl mx-auto mb-8">
                 <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto mb-4 shadow-lg">
@@ -1036,18 +1051,18 @@ export default function LandingAndAdmissionView({
                   REGISTRATION NO: {admittedStudent.regNo}
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-                  Welcome to CrystalDesk Sanctuary, {admittedStudent.name}!
+                  Welcome to Swalamban Physical Academy, {admittedStudent.name}!
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-                  Your seat and membership QR pass are now active in the live database. Download your printable A6 ID card or receipt below.
+                  Your admission is received and your seat is held. Fee status: {admittedPayment.status}. The academy will confirm your payment shortly. Keep your registration number safe and download your ID card or receipt below.
                 </p>
               </div>
 
               {/* Digital A6 ID Card Preview */}
-              <div className="max-w-md mx-auto rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#00838F]/40 shadow-2xl mb-8">
-                <div className="crystal-hero-gradient p-5 text-white text-center">
+              <div className="max-w-md mx-auto rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#4B5320]/40 shadow-2xl mb-8">
+                <div className="brand-gradient p-5 text-white text-center">
                   <div className="text-xs font-bold tracking-widest uppercase opacity-90">
-                    CRYSTALDESK STUDY SANCTUARY
+                    SWALAMBAN PHYSICAL ACADEMY
                   </div>
                   <div className="text-lg font-bold mt-0.5">
                     SCHOLAR IDENTITY PASS
@@ -1060,7 +1075,7 @@ export default function LandingAndAdmissionView({
                   <img
                     src={admittedStudent.photoUrl}
                     alt={admittedStudent.name}
-                    className="w-20 h-20 rounded-2xl object-cover mx-auto border-2 border-[#00838F] shadow-md -mt-12 bg-white"
+                    className="w-20 h-20 rounded-2xl object-cover mx-auto border-2 border-[#4B5320] shadow-md -mt-12 bg-white"
                   />
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-3">
                     {admittedStudent.name}
@@ -1069,10 +1084,10 @@ export default function LandingAndAdmissionView({
                     {admittedStudent.examTarget} • +91 {admittedStudent.mobile}
                   </p>
 
-                  <div className="grid grid-cols-2 gap-2.5 my-4 text-left text-xs bg-cyan-50/70 dark:bg-slate-800 p-3.5 rounded-2xl">
+                  <div className="grid grid-cols-2 gap-2.5 my-4 text-left text-xs bg-rose-50/70 dark:bg-slate-800 p-3.5 rounded-2xl">
                     <div>
                       <span className="text-slate-500 block">Seat No:</span>
-                      <span className="font-bold text-[#00838F] dark:text-cyan-300 font-mono-code">
+                      <span className="font-bold text-[#4B5320] dark:text-lime-300 font-mono-code">
                         {currentSeat?.seatNumber || "A1"}
                       </span>
                     </div>
@@ -1100,7 +1115,7 @@ export default function LandingAndAdmissionView({
                     <img
                       src={studentQrDataUrl}
                       alt="Student ID QR"
-                      className="w-40 h-40 mx-auto rounded-xl border border-cyan-500/30 p-1.5 bg-white"
+                      className="w-40 h-40 mx-auto rounded-xl border border-[#4B5320]/30 p-1.5 bg-white"
                     />
                   )}
                   <div className="text-[11px] text-slate-500 mt-2">
@@ -1124,13 +1139,13 @@ export default function LandingAndAdmissionView({
                       shiftTiming: `${currentShift?.startTime} - ${currentShift?.endTime}`,
                       seatNumber: currentSeat?.seatNumber || "A1",
                       hostelBed: currentHostelBed?.bedNo || "Day Scholar",
-                      feeStatus: "Paid",
+                      feeStatus: admittedPayment.status,
                       joinDate: admittedStudent.joinDate,
                       expiryDate: admittedStudent.expiryDate,
                     });
                     notify("Printable A6 ID Card PDF downloaded!", "success");
                   }}
-                  className="water-ripple-btn crystal-hero-gradient text-white px-5 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
+                  className="btn-shine brand-gradient text-white px-5 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
                 >
                   <Download className="w-4 h-4" /> Download A6 ID Card (PDF)
                 </button>
@@ -1149,6 +1164,9 @@ export default function LandingAndAdmissionView({
                       mode: admittedPayment.mode,
                       status: admittedPayment.status,
                       qrRef: admittedPayment.qrRef,
+                      academyName: data.paymentSettings.display_name,
+                      address: data.paymentSettings.library_address,
+                      phone: data.paymentSettings.library_phone,
                       paidAt:
                         admittedPayment.paidAt || admittedStudent.joinDate,
                       seatNumber: currentSeat?.seatNumber || "A1",
@@ -1156,7 +1174,7 @@ export default function LandingAndAdmissionView({
                     });
                     notify("Official Fee Receipt PDF downloaded!", "success");
                   }}
-                  className="px-5 py-3 rounded-xl bg-[#00695C] text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg hover:opacity-95 transition"
+                  className="px-5 py-3 rounded-xl bg-[#3B4219] text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg hover:opacity-95 transition"
                 >
                   <FileText className="w-4 h-4" /> Download Fee Receipt (PDF)
                 </button>
@@ -1175,6 +1193,9 @@ export default function LandingAndAdmissionView({
                       mode: admittedPayment.mode,
                       status: admittedPayment.status,
                       qrRef: admittedPayment.qrRef,
+                      academyName: data.paymentSettings.display_name,
+                      address: data.paymentSettings.library_address,
+                      phone: data.paymentSettings.library_phone,
                       paidAt:
                         admittedPayment.paidAt || admittedStudent.joinDate,
                       seatNumber: currentSeat?.seatNumber || "A1",
@@ -1187,7 +1208,7 @@ export default function LandingAndAdmissionView({
                       "success"
                     );
                   }}
-                  className="px-5 py-3 rounded-xl crystal-glass text-xs sm:text-sm font-bold text-[#00838F] dark:text-cyan-300 flex items-center gap-2"
+                  className="px-5 py-3 rounded-xl app-surface text-xs sm:text-sm font-bold text-[#4B5320] dark:text-lime-300 flex items-center gap-2"
                 >
                   <Share2 className="w-4 h-4" /> Send WhatsApp Confirmation
                 </button>
@@ -1196,7 +1217,7 @@ export default function LandingAndAdmissionView({
                   onClick={() => setMode("workspace")}
                   className="px-5 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold flex items-center gap-2"
                 >
-                  Open Live SaaS Dashboard <ArrowRight className="w-4 h-4" />
+                  Open Dashboard <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </motion.div>
@@ -1211,29 +1232,28 @@ export default function LandingAndAdmissionView({
     <div className="space-y-16 pb-16">
       {/* HERO SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10">
-        <div className="crystal-glass-elevated rounded-[28px] p-6 sm:p-10 lg:p-12 overflow-hidden relative">
+        <div className="app-surface-elevated rounded-[28px] p-6 sm:p-10 lg:p-12 overflow-hidden relative">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#00838F]/15 border border-[#00838F]/30 text-[#00695C] dark:text-cyan-300 text-xs font-bold tracking-wide">
-                <Sparkles className="w-4 h-4" /> INDIA&apos;S #1 WATER-CRYSTAL
-                PRIVATE STUDY SANCTUARY & HOSTEL CLOUD
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#4B5320]/15 border border-[#4B5320]/30 text-[#3B4219] dark:text-lime-300 text-xs font-bold tracking-wide">
+                <Sparkles className="w-4 h-4" /> STUDY LIBRARY & HOSTEL
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-                Serene Acoustic Cabins,{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00838F] to-[#00695C] dark:from-cyan-300 dark:to-teal-200">
+                Study Seats,{" "}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4B5320] to-[#3B4219] dark:from-lime-200 dark:to-lime-400">
                   Instant QR Admissions
                 </span>{" "}
-                & Scholar Residency.
+                & Hostel Residency.
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                Engineered for serious UPSC, NEET PG, CA Final, and IIT-JEE scholars. Experience real-time seat & shift allotment, dynamic UPI QR fee receipts, biometric/QR gate attendance, and executive AC hostel suites under one unified SaaS platform.
+                Choose your shift and seat, pay your fee by UPI QR and get your QR identity card, all online. Hostel rooms can be booked together with your seat.
               </p>
 
               {/* Live Occupancy Pills */}
               <div className="grid grid-cols-3 gap-3 max-w-lg">
-                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-cyan-500/25">
+                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-[#4B5320]/25">
                   <div className="text-xl sm:text-2xl font-bold font-mono-code text-emerald-600 dark:text-emerald-400">
                     {data.stats.availableSeats} / {data.seats.length}
                   </div>
@@ -1241,20 +1261,20 @@ export default function LandingAndAdmissionView({
                     Library Seats Open
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-cyan-500/25">
-                  <div className="text-xl sm:text-2xl font-bold font-mono-code text-[#00838F] dark:text-cyan-300">
+                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-[#4B5320]/25">
+                  <div className="text-xl sm:text-2xl font-bold font-mono-code text-[#4B5320] dark:text-lime-300">
                     {data.stats.totalBeds - data.stats.occupiedBeds} Beds
                   </div>
                   <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    AC Hostel Vacancy
+                    Hostel Beds Open
                   </div>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-cyan-500/25">
-                  <div className="text-xl sm:text-2xl font-bold font-mono-code text-[#00695C] dark:text-teal-300">
-                    300 Mbps
+                <div className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-[#4B5320]/25">
+                  <div className="text-xl sm:text-2xl font-bold font-mono-code text-[#3B4219] dark:text-lime-300">
+                    {data.shifts.length} Shifts
                   </div>
                   <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    Dual-Fiber Lease Line
+                    Study Shifts Available
                   </div>
                 </div>
               </div>
@@ -1266,7 +1286,7 @@ export default function LandingAndAdmissionView({
                     setStep(1);
                     setMode("admission");
                   }}
-                  className="water-ripple-btn crystal-hero-gradient text-white px-7 py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2.5 shadow-xl hover:scale-[1.01] transition"
+                  className="btn-shine brand-gradient text-white px-7 py-4 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2.5 shadow-xl hover:scale-[1.01] transition"
                 >
                   Apply Now — 5-Step Online Admission{" "}
                   <ArrowRight className="w-5 h-5" />
@@ -1274,9 +1294,9 @@ export default function LandingAndAdmissionView({
 
                 <button
                   onClick={() => setMode("workspace")}
-                  className="px-6 py-4 rounded-2xl crystal-glass font-bold text-sm sm:text-base text-[#00838F] dark:text-cyan-300 hover:bg-white/90 transition flex items-center gap-2"
+                  className="px-6 py-4 rounded-2xl app-surface font-bold text-sm sm:text-base text-[#4B5320] dark:text-lime-300 hover:bg-white/90 transition flex items-center gap-2"
                 >
-                  Explore Live SaaS Dashboard
+                  Open Dashboard
                 </button>
               </div>
             </div>
@@ -1284,25 +1304,15 @@ export default function LandingAndAdmissionView({
             {/* Hero Architectural Image Card */}
             <div className="lg:col-span-5">
               <div className="relative rounded-3xl overflow-hidden border-2 border-white/80 shadow-2xl group">
-                <img
-                  src="/images/crystal-library-hero.jpg"
-                  alt="CrystalDesk Private Study Sanctuary"
-                  className="w-full h-[360px] sm:h-[420px] object-cover group-hover:scale-105 transition duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent flex flex-col justify-end p-6 text-white">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-500/90 text-[11px] font-bold uppercase tracking-wider">
-                        ● Live Gate QR Active
-                      </span>
-                      <h3 className="text-lg font-bold mt-2">
-                        Hall A — Crystal Acoustic Cabins
-                      </h3>
-                      <p className="text-xs text-cyan-100">
-                        Individual warm LED task lighting • Dual sockets • Ergonomic lumbar chairs
-                      </p>
-                    </div>
-                  </div>
+                <div className="w-full h-[360px] sm:h-[420px] bg-gradient-to-br from-[#6B7A2F] via-[#4B5320] to-[#2F3615] flex flex-col items-center justify-center text-center p-8 text-white">
+                  <BrandLogo size={128} />
+                  <h3 className="mt-6 text-2xl sm:text-3xl font-bold tracking-tight">
+                    {BRAND_NAME}
+                  </h3>
+                  <p className="mt-1 text-sm text-lime-100">{BRAND_TAGLINE}</p>
+                  <span className="mt-6 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold uppercase tracking-wider">
+                    {data.stats.availableSeats} seats available now
+                  </span>
                 </div>
               </div>
             </div>
@@ -1313,11 +1323,11 @@ export default function LandingAndAdmissionView({
       {/* FEATURES BENTO GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
-            ENTERPRISE SAAS ARCHITECTURE
+          <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
+            ONLINE SERVICES
           </span>
           <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
-            Everything Required to Run a Premium Study Library & Residency
+            Admission, Seat Booking and Fee Payment in One Place
           </h2>
         </div>
 
@@ -1339,7 +1349,7 @@ export default function LandingAndAdmissionView({
               icon: CreditCard,
               title: "Automated UPI Fee Engine",
               desc: "Dynamic amount-prefilled UPI QR per invoice, instant PDF tax receipts, and 1-click WhatsApp fee due reminders.",
-              badge: "Zero Commission UPI",
+              badge: "Pay by UPI",
             },
             {
               icon: BedDouble,
@@ -1350,13 +1360,13 @@ export default function LandingAndAdmissionView({
           ].map((feat, i) => (
             <div
               key={i}
-              className="crystal-glass rounded-3xl p-6 hover:-translate-y-1 transition duration-300 flex flex-col justify-between"
+              className="app-surface rounded-3xl p-6 hover:-translate-y-1 transition duration-300 flex flex-col justify-between"
             >
               <div>
-                <div className="w-12 h-12 rounded-2xl crystal-hero-gradient text-white flex items-center justify-center mb-4 shadow-md">
+                <div className="w-12 h-12 rounded-2xl brand-gradient text-white flex items-center justify-center mb-4 shadow-md">
                   <feat.icon className="w-6 h-6" />
                 </div>
-                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00838F]/15 text-[#00695C] dark:text-cyan-300 mb-2">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#4B5320]/15 text-[#3B4219] dark:text-lime-300 mb-2">
                   {feat.badge}
                 </span>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
@@ -1366,8 +1376,8 @@ export default function LandingAndAdmissionView({
                   {feat.desc}
                 </p>
               </div>
-              <div className="mt-5 pt-4 border-t border-cyan-500/15 flex items-center justify-between text-xs font-bold text-[#00838F] dark:text-cyan-300">
-                <span>Live in Workspace</span>
+              <div className="mt-5 pt-4 border-t border-[#4B5320]/15 flex items-center justify-between text-xs font-bold text-[#4B5320] dark:text-lime-300">
+                <span>Available online</span>
                 <ArrowRight className="w-4 h-4" />
               </div>
             </div>
@@ -1379,7 +1389,7 @@ export default function LandingAndAdmissionView({
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
               TRANSPARENT SCHOLAR PLANS
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">
@@ -1391,7 +1401,7 @@ export default function LandingAndAdmissionView({
               setStep(1);
               setMode("admission");
             }}
-            className="px-5 py-2.5 rounded-xl bg-[#00838F] text-white text-xs sm:text-sm font-bold hover:bg-[#00695C] transition"
+            className="px-5 py-2.5 rounded-xl bg-[#4B5320] text-white text-xs sm:text-sm font-bold hover:bg-[#3B4219] transition"
           >
             Book Your Seat Online →
           </button>
@@ -1405,21 +1415,21 @@ export default function LandingAndAdmissionView({
                 key={shift.id}
                 className={`rounded-3xl p-5 flex flex-col justify-between transition ${
                   popular
-                    ? "crystal-hero-gradient text-white shadow-xl scale-[1.02]"
-                    : "crystal-glass text-slate-900 dark:text-white"
+                    ? "brand-gradient text-white shadow-xl scale-[1.02]"
+                    : "app-surface text-slate-900 dark:text-white"
                 }`}
               >
                 <div>
                   {popular && (
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider mb-2">
-                      Most Popular Scholar Choice
+                      Popular
                     </span>
                   )}
                   <h3 className="text-base font-bold">{shift.name}</h3>
                   <div
                     className={`text-xs mt-1 flex items-center gap-1 ${
                       popular
-                        ? "text-cyan-100"
+                        ? "text-lime-100"
                         : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
@@ -1433,7 +1443,7 @@ export default function LandingAndAdmissionView({
                     </span>
                     <span
                       className={`text-xs ${
-                        popular ? "text-cyan-100" : "text-slate-500"
+                        popular ? "text-lime-100" : "text-slate-500"
                       }`}
                     >
                       {" "}
@@ -1444,25 +1454,21 @@ export default function LandingAndAdmissionView({
                   <ul
                     className={`space-y-2 text-xs ${
                       popular
-                        ? "text-cyan-50"
+                        ? "text-lime-50"
                         : "text-slate-600 dark:text-slate-300"
                     }`}
                   >
                     <li className="flex items-center gap-1.5">
-                      <Wifi className="w-3.5 h-3.5 shrink-0" /> 300 Mbps Dual
-                      Fiber Wi-Fi
+                      <Armchair className="w-3.5 h-3.5 shrink-0" /> Choose your
+                      own seat
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 shrink-0" /> Individual Power
-                      + LED Lamp
+                      <Lock className="w-3.5 h-3.5 shrink-0" /> QR gate
+                      attendance pass
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 shrink-0" /> QR Gate
-                      Attendance Pass
-                    </li>
-                    <li className="flex items-center gap-1.5">
-                      <Coffee className="w-3.5 h-3.5 shrink-0" /> RO Mineral
-                      Water & Pantry
+                      <CreditCard className="w-3.5 h-3.5 shrink-0" /> Pay fees
+                      by UPI QR
                     </li>
                   </ul>
                 </div>
@@ -1475,8 +1481,8 @@ export default function LandingAndAdmissionView({
                   }}
                   className={`mt-6 w-full py-2.5 rounded-xl text-xs font-bold transition ${
                     popular
-                      ? "bg-white text-[#00838F] hover:bg-cyan-50"
-                      : "bg-[#00838F] text-white hover:bg-[#00695C]"
+                      ? "bg-white text-[#4B5320] hover:bg-rose-50"
+                      : "bg-[#4B5320] text-white hover:bg-[#3B4219]"
                   }`}
                 >
                   Select {shift.name}
@@ -1489,30 +1495,36 @@ export default function LandingAndAdmissionView({
 
       {/* CONTACT & ROLE ACCESS FOOTER BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="crystal-glass-elevated rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="app-surface-elevated rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
               VISIT OR CONNECT WITH RECEPTION
             </span>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-              CrystalDesk Study Sanctuary & Executive Hostel
+              Swalamban Physical Academy
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Open 24×7×365 with biometric & QR entry security, CCTV surveillance, and dedicated silent cabin floors.
+              Online admission, seat booking and fee payment are available any time.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
-              <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                <MapPin className="w-4 h-4 text-[#00838F] shrink-0" />
-                <span>Plot 18, Rajendra Nagar Sector 4, New Delhi</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                <Phone className="w-4 h-4 text-[#00838F] shrink-0" />
-                <span>+91 98110-44200 (WhatsApp Desk)</span>
-              </div>
-              <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
-                <Mail className="w-4 h-4 text-[#00838F] shrink-0" />
-                <span>admissions@crystaldesk.in</span>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+              {data.paymentSettings.library_address && (
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                  <MapPin className="w-4 h-4 text-[#4B5320] shrink-0" />
+                  <span>{data.paymentSettings.library_address}</span>
+                </div>
+              )}
+              {data.paymentSettings.library_phone && (
+                <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                  <Phone className="w-4 h-4 text-[#4B5320] shrink-0" />
+                  <span>{data.paymentSettings.library_phone}</span>
+                </div>
+              )}
+              {!data.paymentSettings.library_address &&
+                !data.paymentSettings.library_phone && (
+                  <span className="text-slate-600 dark:text-slate-300">
+                    For enquiries, please contact the academy reception.
+                  </span>
+                )}
             </div>
           </div>
 
@@ -1522,17 +1534,24 @@ export default function LandingAndAdmissionView({
                 setStep(1);
                 setMode("admission");
               }}
-              className="water-ripple-btn crystal-hero-gradient text-white py-3.5 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg"
+              className="btn-shine brand-gradient text-white py-3.5 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg"
             >
               Start Online Admission Form <ArrowRight className="w-4 h-4" />
             </button>
             <button
               onClick={onOpenAuthModal}
-              className="py-3.5 px-6 rounded-2xl crystal-glass text-sm font-bold text-slate-800 dark:text-white flex items-center justify-center gap-2"
+              className="py-3.5 px-6 rounded-2xl app-surface text-sm font-bold text-slate-800 dark:text-white flex items-center justify-center gap-2"
             >
-              <UserCheck className="w-4 h-4 text-[#00838F]" /> Staff / Admin /
+              <UserCheck className="w-4 h-4 text-[#4B5320]" /> Staff / Admin /
               Student Sign In
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a
+              href="/privacy"
+              className="text-center text-xs font-semibold text-slate-600 hover:underline"
+            >
+              Privacy Policy
+            </a>
           </div>
         </div>
       </section>

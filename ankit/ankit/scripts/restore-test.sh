@@ -4,7 +4,7 @@
 # Automated Backup Restore Verification Script (`scripts/restore-test.sh`).
 # - Downloads latest GPG-encrypted dump from S3 (or local test path).
 # - Decrypts with `BACKUP_GPG_PASSPHRASE`.
-# - Spins up an ephemeral test database (`crystaldesk_restore_verify_tmp`),
+# - Spins up an ephemeral test database (`swalamban_restore_verify_tmp`),
 #   restores with `pg_restore`, runs `ANALYZE`, and verifies row counts on
 #   critical tables (`users`, `students`, `payments`, `seats`, `audit_log`).
 # - Scheduled weekly via cron (`0 3 * * 0`) / GitHub Actions.
@@ -14,8 +14,8 @@ set -euo pipefail
 
 : "${BACKUP_GPG_PASSPHRASE:?ERROR: BACKUP_GPG_PASSPHRASE is required}"
 PG_ADMIN_URL="${PG_ADMIN_URL:-postgresql://postgres:postgres@127.0.0.1:5432/postgres}"
-TEMP_DB="crystaldesk_restore_verify_$(date +%s)"
-WORK_DIR="/tmp/crystaldesk_restore_test"
+TEMP_DB="swalamban_restore_verify_$(date +%s)"
+WORK_DIR="/tmp/swalamban_restore_test"
 ENCRYPTED_FILE="${WORK_DIR}/latest.dump.gpg"
 DECRYPTED_FILE="${WORK_DIR}/latest.dump"
 
@@ -29,7 +29,7 @@ notify_alert() {
   if [[ -n "${BACKUP_MONITOR_WEBHOOK_URL:-}" ]]; then
     curl -fsS -X POST "${BACKUP_MONITOR_WEBHOOK_URL}" \
       -H "Content-Type: application/json" \
-      -d "{\"service\":\"crystaldesk-restore-verify\",\"status\":\"${status}\",\"message\":\"${msg}\"}" \
+      -d "{\"service\":\"swalamban-restore-verify\",\"status\":\"${status}\",\"message\":\"${msg}\"}" \
       >/dev/null 2>&1 || true
   fi
 }

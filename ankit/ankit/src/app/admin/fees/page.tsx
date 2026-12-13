@@ -10,7 +10,7 @@ import {
   AlertCircle,
   Info,
 } from "lucide-react";
-import { AppStateData } from "@/types/crystal";
+import { AppStateData } from "@/types/app";
 import FeesAndQrModule from "@/components/FeesAndQrModule";
 import { apiFetch } from "@/lib/apiClient";
 import { useSessionUser } from "@/components/auth/useSessionUser";
@@ -47,8 +47,8 @@ export default function AdminFeesPage() {
   if (!data || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="crystal-glass-elevated rounded-3xl p-8 text-center">
-          <Sparkles className="w-8 h-8 text-[#00838F] animate-spin mx-auto mb-3" />
+        <div className="app-surface-elevated rounded-3xl p-8 text-center">
+          <Sparkles className="w-8 h-8 text-[#4B5320] animate-spin mx-auto mb-3" />
           <div className="text-sm font-bold">
             Loading Admin Fees & Payment QR Console...
           </div>
@@ -66,7 +66,7 @@ export default function AdminFeesPage() {
           ) : toast.type === "error" ? (
             <AlertCircle className="w-4 h-4 text-red-400" />
           ) : (
-            <Info className="w-4 h-4 text-cyan-400" />
+            <Info className="w-4 h-4 text-lime-400" />
           )}
           <span>{toast.msg}</span>
         </div>
@@ -75,20 +75,20 @@ export default function AdminFeesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-[#00838F] flex items-center gap-2 hover:bg-white transition"
+          className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-[#4B5320] flex items-center gap-2 hover:bg-white transition"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Main SaaS Workspace
+          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href="/admin/settings/payment"
-            className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-[#00695C] flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-[#3B4219] flex items-center gap-1.5"
           >
             <Settings className="w-3.5 h-3.5" /> Payment QR Settings
           </Link>
           <Link
             href="/student/my-fees"
-            className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-slate-700"
+            className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-slate-700"
           >
             Student &quot;My Fees&quot; View →
           </Link>

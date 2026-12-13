@@ -4,6 +4,7 @@
  * Rejects malformed payloads, SQL/XSS injection vectors, out-of-range amounts,
  * and unexpected fields before any database query executes.
  */
+import { monthLabel } from "@/lib/dates";
 import { z } from "zod";
 
 export const LoginSchema = z
@@ -107,8 +108,8 @@ export const PaymentSettingsObjectSchema = z
       .trim()
       .regex(/^#[0-9A-Fa-f]{6}$/)
       .optional()
-      .default("#00838F"),
-    qr_logo_url: z.string().trim().max(10).optional().default("CD"),
+      .default("#4B5320"),
+    qr_logo_url: z.string().trim().max(10).optional().default("SPA"),
     razorpay_key_id: z.string().trim().max(120).optional().default(""),
     razorpay_key_secret: z.string().trim().max(120).optional().default(""),
     library_address: z.string().trim().max(250).optional().default(""),
@@ -150,7 +151,7 @@ export const CreateBulkPaymentQrSchema = z
       .min(1)
       .max(100),
     purpose: z.string().trim().min(1).max(80).default("Library Fee"),
-    period: z.string().trim().min(1).max(80).default("Apr 2025"),
+    period: z.string().trim().min(1).max(80).default(() => monthLabel()),
     dueDate: z.string().trim().max(40).optional(),
     byUser: z.string().optional(),
     role: z.string().optional(),
@@ -163,7 +164,7 @@ export const CreateSinglePaymentQrSchema = z
     studentId: z.coerce.number().int().positive(),
     amount: z.coerce.number().min(1).max(50000),
     purpose: z.string().trim().min(1).max(80).default("Library Fee"),
-    period: z.string().trim().min(1).max(80).default("Apr 2025"),
+    period: z.string().trim().min(1).max(80).default(() => monthLabel()),
     dueDate: z.string().trim().max(40).optional(),
     notes: z.string().trim().max(250).optional().default(""),
     byUser: z.string().optional(),
@@ -244,6 +245,13 @@ export const AdmissionSchema = z
       .optional()
       .default("Monthly"),
     paymentMode: z.string().trim().max(50).optional().default("UPI QR"),
-    paymentStatus: z.enum(["Paid", "Pending"]).optional().default("Paid"),
+    // Ignored by the server: public admissions are always saved as "Pending".
+    paymentStatus: z.enum(["Paid", "Pending"]).optional(),
+    utr: z
+      .string()
+      .trim()
+      .regex(/^\d{12}$/, "UPI transaction ID must be 12 digits")
+      .optional()
+      .or(z.literal("")),
   })
   .strict();

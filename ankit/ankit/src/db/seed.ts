@@ -1,5 +1,6 @@
 import { AUTH_DDL } from "@/db/auth-ddl";
 import { bootstrapAccounts } from "@/db/bootstrap";
+import { rebrandLegacyData } from "@/db/rebrand";
 import { db, pool } from "@/db";
 import {
   halls,
@@ -14,6 +15,9 @@ import {
   notifications,
 } from "@/db/schema";
 import { count } from "drizzle-orm";
+
+/** Sample students, payments and attendance are created only when SEED_DEMO_DATA=true. */
+const SEED_DEMO_DATA = process.env.SEED_DEMO_DATA === "true";
 
 let isInitialized = false;
 let initPromise: Promise<void> | null = null;
@@ -197,24 +201,52 @@ export async function ensureDatabaseSeeded() {
         console.warn("[seed] DDL skipped (limited DB user); tables already exist.");
       }
       await bootstrapAccounts();
+      await rebrandLegacyData();
 
-      // Payment / library settings start EMPTY. Fill them in the app (Payment QR Codes tab).
+      // Seed default UPI Payment Settings if not already present
       const settingsCheck = await pool.query(`SELECT COUNT(*)::int AS cnt FROM settings`);
       if ((settingsCheck.rows[0]?.cnt ?? 0) === 0) {
         await pool.query(`
           INSERT INTO settings (key, value) VALUES
-            ('upi_id', ''),
-            ('display_name', ''),
-            ('bank_account_name', ''),
+            ('upi_id', 'set-your-upi@bank'),
+            ('display_name', 'Swalamban Physical Academy'),
+            ('bank_account_name', 'Swalamban Physical Academy'),
             ('bank_ifsc', ''),
-            ('qr_color', '#00838F'),
-            ('qr_logo_url', ''),
+            ('qr_color', '#4B5320'),
+            ('qr_logo_url', 'SPA'),
             ('razorpay_key_id', ''),
             ('razorpay_key_secret', ''),
             ('library_address', ''),
             ('library_phone', '')
           ON CONFLICT (key) DO NOTHING;
         `);
+
+        // Demo-only fix-ups (never touch real payments on a client install)
+        if (SEED_DEMO_DATA) {
+          await pool.query(`
+            UPDATE payments
+            SET
+              invoice_no = 'INV-2025-' || LPAD(id::text, 4, '0'),
+              purpose = CASE
+                WHEN hostel_component > 0 THEN 'Library Fee + Hostel Rent'
+                WHEN billing_cycle LIKE '%Renewal%' THEN 'Renewal'
+                ELSE 'Library Fee'
+              END,
+              period = 'Mar - Apr 2025',
+              utr = CASE WHEN status = 'Paid' THEN '4089112098' || LPAD(id::text, 2, '0') ELSE NULL END,
+              qr_payload = 'upi://pay?pa=set-your-upi%40bank&pn=Swalamban%20Physical%20Academy&am=' || amount || '.00&cu=INR&tn=LIB2025-000' || student_id || '_Library_Fee&tr=INV-2025-' || LPAD(id::text, 4, '0')
+            WHERE qr_payload IS NULL;
+          `);
+        }
+
+        if (SEED_DEMO_DATA) {
+          await pool.query(`
+            INSERT INTO payment_logs (payment_id, action, by_user, ip, details) VALUES
+              (1, 'MARKED_PAID', 'Vikramaditya Sen (Super Admin)', '103.21.58.12', 'Verified UPI payment ₹11,100 (UTR: 408911209801) for LIB2025-0001'),
+              (2, 'QR_GENERATED', 'Priya Nair (Staff)', '103.21.58.14', 'Generated Dynamic UPI QR ₹8,150 for Ananya Verma (LIB2025-0002)'),
+              (9, 'QR_GENERATED', 'Vikramaditya Sen (Super Admin)', '103.21.58.12', 'Generated Renewal UPI QR ₹2,600 for Aarav Sharma (LIB2025-0001)');
+          `);
+        }
       }
 
       const existingHalls = await db.select({ value: count() }).from(halls);
@@ -228,25 +260,25 @@ export async function ensureDatabaseSeeded() {
         .insert(halls)
         .values([
           {
-            name: "Hall A — Crystal AC Sanctuary",
+            name: "Hall A — AC Study Hall",
             description:
-              "Soundproof glass cubicles, dual power sockets, ergonomic mesh seating & 300 Mbps dual-band fiber.",
+              "Air-conditioned study hall with individual desks.",
             floor: "1st Floor",
             hasAc: true,
             totalCapacity: 16,
           },
           {
-            name: "Hall B — Deep Focus Silent Zone",
+            name: "Hall B — Silent Zone",
             description:
-              "Zero-whisper acoustic cabin zone with warm LED desk task lamps and individual locker drawers.",
+              "Silent study zone with individual desks.",
             floor: "2nd Floor",
             hasAc: true,
             totalCapacity: 12,
           },
           {
-            name: "Hall C — Natural Breeze Terrace Wing",
+            name: "Hall C — Open Study Hall",
             description:
-              "Sunlit panoramic window study bays with cross-ventilation, indoor bamboo palms & wide desks.",
+              "Naturally ventilated study hall with window seats.",
             floor: "3rd Floor",
             hasAc: false,
             totalCapacity: 8,
@@ -474,7 +506,9 @@ export async function ensureDatabaseSeeded() {
         });
       }
 
-      seatValues.forEach((sv) => { sv.status = "Available"; });
+      if (!SEED_DEMO_DATA) {
+        for (const seat of seatValues) seat.status = "Available";
+      }
       const insertedSeats = await db.insert(seats).values(seatValues).returning();
 
       // 5. Seed Hostel Rooms & Beds
@@ -486,27 +520,27 @@ export async function ensureDatabaseSeeded() {
             floor: "1st Floor Residency",
             capacity: 1,
             rent: 8500,
-            type: "Single Executive AC",
+            type: "Single AC",
             amenities:
-              "Private Balcony, Daikin Inverter AC, Orthopedic Mattress, Personal Bookshelf, High-Speed LAN",
+              "Single bed, AC, Study table, Wardrobe",
           },
           {
             roomNo: "CR-102",
             floor: "1st Floor Residency",
             capacity: 2,
             rent: 6200,
-            type: "Double Crystal AC",
+            type: "Double AC",
             amenities:
-              "Twin Study Desks, Split AC, En-suite Geyser Bath, Individual Steel Wardrobes, RO Water",
+              "Two beds, AC, Study desks, Wardrobes",
           },
           {
             roomNo: "CR-201",
             floor: "2nd Floor Residency",
             capacity: 2,
             rent: 6200,
-            type: "Double Crystal AC",
+            type: "Double AC",
             amenities:
-              "Twin Study Desks, Split AC, En-suite Geyser Bath, Individual Steel Wardrobes, RO Water",
+              "Two beds, AC, Study desks, Wardrobes",
           },
           {
             roomNo: "CR-202",
@@ -515,7 +549,7 @@ export async function ensureDatabaseSeeded() {
             rent: 4800,
             type: "Triple Scholar Suite",
             amenities:
-              "Cross-Ventilated Large Suite, 3 Ergonomic Study Stations, Biometric Lock, Laundry Included",
+              "Three beds, Study stations, Wardrobes",
           },
           {
             roomNo: "CR-301",
@@ -524,7 +558,7 @@ export async function ensureDatabaseSeeded() {
             rent: 6500,
             type: "Double Terrace AC",
             amenities:
-              "Terrace Garden Access, Split AC, Soundproof Windows, Mini Refrigerator, Housekeeping",
+              "Two beds, AC, Study desks, Terrace access",
           },
         ])
         .returning();
@@ -597,14 +631,420 @@ export async function ensureDatabaseSeeded() {
         },
       ];
 
-      bedValues.forEach((bv) => { bv.status = "Available"; bv.studentId = null; });
+      if (!SEED_DEMO_DATA) {
+        for (const bed of bedValues) {
+          bed.status = "Available";
+          bed.studentId = null;
+        }
+      }
       const insertedBeds = await db
         .insert(hostelBeds)
         .values(bedValues)
         .returning();
 
-      // No demo students, payments, attendance or notifications are created.
-      // Real records come from the admission form and the admin screens.
+      // 6-10. Sample students, payments, attendance and notifications (demo only)
+      if (SEED_DEMO_DATA) {
+        // 6. Seed 8 Realistic Students
+        const todayStr = new Date().toISOString().split("T")[0];
+        const insertedStudents = await db
+          .insert(students)
+          .values([
+            {
+              regNo: "LIB2025-0001",
+              name: "Aarav Sharma",
+              fatherName: "Rajeshwar Sharma",
+              mobile: "9876543210",
+              email: "aarav.sharma@example.com",
+              address: "42, Rajendra Nagar Sector 4, New Delhi",
+              examTarget: "UPSC Civil Services (IAS)",
+              photoUrl:
+                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-8841-2910",
+              idProofType: "Aadhaar Card",
+              shiftId: pass24x7Shift.id,
+              seatId: insertedSeats[0].id, // A1
+              hostelRoomId: insertedRooms[0].id, // CR-101
+              hostelBedId: insertedBeds[0].id, // CR-101-A
+              foodPlan: "Full Mess (3 Meals + Evening Tea)",
+              securityDeposit: 5000,
+              joinDate: "2025-01-05",
+              expiryDate: "2025-06-30",
+              status: "Active",
+            },
+            {
+              regNo: "LIB2025-0002",
+              name: "Ananya Verma",
+              fatherName: "Dr. Vivek Verma",
+              mobile: "9811223344",
+              email: "ananya.verma@example.com",
+              address: "B-19, Kalyani Vihar, Civil Lines, Prayagraj",
+              examTarget: "NEET PG Medical",
+              photoUrl:
+                "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-7712-9034",
+              idProofType: "Medical College ID",
+              shiftId: fullDayShift.id,
+              seatId: insertedSeats[1].id, // A2
+              hostelRoomId: insertedRooms[1].id, // CR-102
+              hostelBedId: insertedBeds[1].id, // CR-102-A
+              foodPlan: "Full Mess (3 Meals + Evening Tea)",
+              securityDeposit: 3000,
+              joinDate: "2025-01-12",
+              expiryDate: "2025-04-12",
+              status: "Expiring Soon",
+            },
+            {
+              regNo: "LIB2025-0003",
+              name: "Rohan Deshmukh",
+              fatherName: "Prakash Deshmukh",
+              mobile: "9765432109",
+              email: "rohan.deshmukh@example.com",
+              address: "108, Shivaji Park Enclave, Pune",
+              examTarget: "CA Final (Group I & II)",
+              photoUrl:
+                "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "ICAI-REG-WRO-059182",
+              idProofType: "ICAI Student Card",
+              shiftId: morningShift.id,
+              seatId: insertedSeats[3].id, // A4
+              hostelRoomId: null,
+              hostelBedId: null,
+              foodPlan: "None",
+              securityDeposit: 1000,
+              joinDate: "2025-02-01",
+              expiryDate: "2025-05-01",
+              status: "Active",
+            },
+            {
+              regNo: "LIB2025-0004",
+              name: "Meera Nair",
+              fatherName: "Suresh Nair",
+              mobile: "9845012398",
+              email: "meera.nair@example.com",
+              address: "Flat 302,Emerald Heights, Indiranagar, Bengaluru",
+              examTarget: "UPSC Civil Services (IFS)",
+              photoUrl:
+                "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-5520-1182",
+              idProofType: "Aadhaar Card",
+              shiftId: fullDayShift.id,
+              seatId: insertedSeats[6].id, // A7
+              hostelRoomId: insertedRooms[1].id, // CR-102 (Roommate with Ananya)
+              hostelBedId: insertedBeds[2].id, // CR-102-B
+              foodPlan: "Breakfast + Dinner Plan",
+              securityDeposit: 3000,
+              joinDate: "2025-01-20",
+              expiryDate: "2025-05-20",
+              status: "Active",
+            },
+            {
+              regNo: "LIB2025-0005",
+              name: "Kabir Singhania",
+              fatherName: "Mahendra Singhania",
+              mobile: "9928374650",
+              email: "kabir.s@example.com",
+              address: "14, Malviya Nagar, Jaipur",
+              examTarget: "IIT JEE Advanced",
+              photoUrl:
+                "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-3091-4421",
+              idProofType: "Aadhaar Card",
+              shiftId: eveningShift.id,
+              seatId: insertedSeats[8].id, // A9
+              hostelRoomId: null,
+              hostelBedId: null,
+              foodPlan: "None",
+              securityDeposit: 1000,
+              joinDate: "2025-02-10",
+              expiryDate: "2025-04-08",
+              status: "Expiring Soon",
+            },
+            {
+              regNo: "LIB2025-0006",
+              name: "Divya Rathore",
+              fatherName: "Vikramaditya Rathore",
+              mobile: "9654321870",
+              email: "divya.rathore@example.com",
+              address: "77, Arera Colony, Bhopal",
+              examTarget: "GATE CS & PSU",
+              photoUrl:
+                "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "PAN-VERIFIED-DRP9921K",
+              idProofType: "College ID + Aadhaar",
+              shiftId: pass24x7Shift.id,
+              seatId: insertedSeats[12].id, // A13
+              hostelRoomId: insertedRooms[2].id, // CR-201
+              hostelBedId: insertedBeds[3].id, // CR-201-A
+              foodPlan: "Full Mess (3 Meals + Evening Tea)",
+              securityDeposit: 4000,
+              joinDate: "2025-01-15",
+              expiryDate: "2025-07-15",
+              status: "Active",
+            },
+            {
+              regNo: "LIB2025-0007",
+              name: "Siddharth Joshi",
+              fatherName: "Anil Kumar Joshi",
+              mobile: "9543216789",
+              email: "siddharth.j@example.com",
+              address: "23, Gomti Nagar Extension, Lucknow",
+              examTarget: "UPPSC / State Judiciary",
+              photoUrl:
+                "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-6102-8843",
+              idProofType: "Aadhaar Card",
+              shiftId: nightShift.id,
+              seatId: insertedSeats[16].id, // B1
+              hostelRoomId: null,
+              hostelBedId: null,
+              foodPlan: "None",
+              securityDeposit: 1000,
+              joinDate: "2025-02-05",
+              expiryDate: "2025-04-05",
+              status: "Expiring Soon",
+            },
+            {
+              regNo: "LIB2025-0008",
+              name: "Ishita Chatterjee",
+              fatherName: "Subhash Chatterjee",
+              mobile: "9830112299",
+              email: "ishita.c@example.com",
+              address: "55, Salt Lake Sector II, Kolkata",
+              examTarget: "RBI Grade B / CAT",
+              photoUrl:
+                "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=300&auto=format&fit=crop&q=80",
+              idProofUrl: "AADHAAR-VERIFIED-9081-7231",
+              idProofType: "Aadhaar Card",
+              shiftId: fullDayShift.id,
+              seatId: insertedSeats[18].id, // B3
+              hostelRoomId: insertedRooms[3].id, // CR-202
+              hostelBedId: insertedBeds[5].id, // CR-202-A
+              foodPlan: "Breakfast + Dinner Plan",
+              securityDeposit: 2500,
+              joinDate: "2025-02-14",
+              expiryDate: "2025-06-14",
+              status: "Active",
+            },
+          ])
+          .returning();
+
+        // 8. Seed Payments (Combined Library + Hostel Billing & Standalone Library Invoices)
+        await db.insert(payments).values([
+          {
+            studentId: insertedStudents[0].id, // Aarav
+            amount: 11100,
+            libraryComponent: 2600,
+            hostelComponent: 8500,
+            billingCycle: "Monthly Combined",
+            mode: "UPI QR",
+            status: "Paid",
+            qrRef: "UPI-SWL-2025-88412",
+            paidAt: todayStr,
+            dueDate: todayStr,
+            receiptNo: "RCP-2025-0101",
+          },
+          {
+            studentId: insertedStudents[1].id, // Ananya
+            amount: 8150,
+            libraryComponent: 1950,
+            hostelComponent: 6200,
+            billingCycle: "Monthly Combined",
+            mode: "UPI QR",
+            status: "Pending",
+            qrRef: "UPI-SWL-2025-88413",
+            paidAt: null,
+            dueDate: "2025-04-12",
+            receiptNo: "INV-2025-0102",
+          },
+          {
+            studentId: insertedStudents[2].id, // Rohan
+            amount: 3300,
+            libraryComponent: 3300,
+            hostelComponent: 0,
+            billingCycle: "Quarterly",
+            mode: "Razorpay",
+            status: "Paid",
+            qrRef: "RZP-LIVE-9920183",
+            paidAt: todayStr,
+            dueDate: "2025-05-01",
+            receiptNo: "RCP-2025-0103",
+          },
+          {
+            studentId: insertedStudents[3].id, // Meera
+            amount: 8150,
+            libraryComponent: 1950,
+            hostelComponent: 6200,
+            billingCycle: "Monthly Combined",
+            mode: "UPI QR",
+            status: "Paid",
+            qrRef: "UPI-SWL-2025-88415",
+            paidAt: "2025-03-01",
+            dueDate: "2025-04-01",
+            receiptNo: "RCP-2025-0104",
+          },
+          {
+            studentId: insertedStudents[4].id, // Kabir
+            amount: 1200,
+            libraryComponent: 1200,
+            hostelComponent: 0,
+            billingCycle: "Monthly",
+            mode: "UPI QR",
+            status: "Overdue",
+            qrRef: "UPI-SWL-2025-88416",
+            paidAt: null,
+            dueDate: "2025-03-10",
+            receiptNo: "INV-2025-0105",
+          },
+          {
+            studentId: insertedStudents[5].id, // Divya
+            amount: 9100,
+            libraryComponent: 2600,
+            hostelComponent: 6500,
+            billingCycle: "Monthly Combined",
+            mode: "PhonePe",
+            status: "Paid",
+            qrRef: "PPE-SWL-774129",
+            paidAt: todayStr,
+            dueDate: "2025-04-15",
+            receiptNo: "RCP-2025-0106",
+          },
+          {
+            studentId: insertedStudents[6].id, // Siddharth
+            amount: 1100,
+            libraryComponent: 1100,
+            hostelComponent: 0,
+            billingCycle: "Monthly",
+            mode: "UPI QR",
+            status: "Pending",
+            qrRef: "UPI-SWL-2025-88418",
+            paidAt: null,
+            dueDate: "2025-04-05",
+            receiptNo: "INV-2025-0107",
+          },
+          {
+            studentId: insertedStudents[7].id, // Ishita
+            amount: 6750,
+            libraryComponent: 1950,
+            hostelComponent: 4800,
+            billingCycle: "Monthly Combined",
+            mode: "UPI QR",
+            status: "Paid",
+            qrRef: "UPI-SWL-2025-88419",
+            paidAt: "2025-03-05",
+            dueDate: "2025-04-05",
+            receiptNo: "RCP-2025-0108",
+          },
+          {
+            studentId: insertedStudents[0].id, // Aarav next cycle pending invoice for Student Demo
+            amount: 2600,
+            libraryComponent: 2600,
+            hostelComponent: 0,
+            billingCycle: "Monthly Add-on Locker & Renewal",
+            mode: "UPI QR",
+            status: "Pending",
+            qrRef: "UPI-SWL-2025-99001",
+            paidAt: null,
+            dueDate: "2025-04-15",
+            receiptNo: "INV-2025-0109",
+          },
+        ]);
+
+        // 9. Seed Today's Attendance Logs
+        await db.insert(attendance).values([
+          {
+            studentId: insertedStudents[0].id,
+            checkIn: "06:12 AM",
+            checkOut: null,
+            date: todayStr,
+            method: "QR Scan",
+            seatNumber: "A1",
+          },
+          {
+            studentId: insertedStudents[1].id,
+            checkIn: "06:28 AM",
+            checkOut: "01:45 PM",
+            date: todayStr,
+            method: "QR Scan",
+            seatNumber: "A2",
+          },
+          {
+            studentId: insertedStudents[2].id,
+            checkIn: "06:40 AM",
+            checkOut: "02:00 PM",
+            date: todayStr,
+            method: "QR Scan",
+            seatNumber: "A4",
+          },
+          {
+            studentId: insertedStudents[3].id,
+            checkIn: "07:05 AM",
+            checkOut: null,
+            date: todayStr,
+            method: "QR Scan",
+            seatNumber: "A7",
+          },
+          {
+            studentId: insertedStudents[5].id,
+            checkIn: "07:30 AM",
+            checkOut: null,
+            date: todayStr,
+            method: "QR Scan",
+            seatNumber: "A13",
+          },
+          {
+            studentId: insertedStudents[7].id,
+            checkIn: "08:15 AM",
+            checkOut: null,
+            date: todayStr,
+            method: "Reception Desk",
+            seatNumber: "B3",
+          },
+        ]);
+
+        // 10. Seed Notifications
+        await db.insert(notifications).values([
+          {
+            studentId: insertedStudents[0].id,
+            title: "Combined Renewal Add-on Invoice Generated",
+            message:
+              "Your locker & cabin extension invoice INV-2025-0109 for ₹2,600 is available for instant UPI QR payment.",
+            type: "FEE_DUE",
+            read: false,
+          },
+          {
+            studentId: insertedStudents[0].id,
+            title: "Morning Entry Verified via QR",
+            message:
+              "Checked into Hall A — Seat A1 at 06:12 AM today. Have a productive UPSC study session!",
+            type: "ATTENDANCE",
+            read: false,
+          },
+          {
+            studentId: insertedStudents[1].id,
+            title: "Membership Expiry Reminder (7 Days Left)",
+            message:
+              "Dear Ananya, your Full Day Executive + Hostel CR-102 plan expires on 12 Apr 2025. Renew now to retain Seat A2.",
+            type: "EXPIRY_WARNING",
+            read: false,
+          },
+          {
+            studentId: insertedStudents[4].id,
+            title: "Overdue Fee Notice — Seat A9",
+            message:
+              "Dear Kabir, your monthly fee of ₹1,200 is overdue. Please scan the UPI QR in your dashboard or visit Reception.",
+            type: "FEE_DUE",
+            read: false,
+          },
+          {
+            studentId: null,
+            title: "New Online Admission — Ishita Chatterjee",
+            message:
+              "LIB2025-0008 allotted Seat B3 (Hall B) + Bed CR-202-A. Combined fee ₹6,750 collected via UPI QR.",
+            type: "ADMISSION",
+            read: false,
+          },
+        ]);
+      }
 
       isInitialized = true;
     } catch (err) {

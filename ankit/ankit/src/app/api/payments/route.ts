@@ -155,11 +155,12 @@ export async function POST(req: NextRequest) {
       const created = await db.transaction(async (tx) => {
         const isPaid = (parsed.status || "Paid") === "Paid";
         const allPay = await tx.select().from(payments);
-        const seq = 120 + allPay.length + 1;
-        const receiptNo = `${isPaid ? "RCP" : "INV"}-2025-${String(
+        const seq = allPay.length + 1;
+        const docYear = new Date().getFullYear();
+        const receiptNo = `${isPaid ? "RCP" : "INV"}-${docYear}-${String(
           seq
         ).padStart(4, "0")}`;
-        const qrRef = `UPI-CRYSTAL-2025-${Math.floor(
+        const qrRef = `UPI-SWL-${docYear}-${Math.floor(
           10000 + Math.random() * 90000
         )}`;
 

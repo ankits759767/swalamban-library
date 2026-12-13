@@ -27,9 +27,10 @@ import {
 } from "@/db/schema";
 import { ensureDatabaseSeeded } from "@/db/seed";
 import { asc, desc } from "drizzle-orm";
-import { PaymentSettingsMap } from "@/types/crystal";
+import { PaymentSettingsMap } from "@/types/app";
 import { ALL_ROLES, requireRole } from "@/lib/auth/rbac";
 import { logSafeError } from "@/lib/logger";
+import { buildPaymentSettings } from "@/lib/paymentSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -94,27 +95,9 @@ export async function GET(req: NextRequest) {
         .orderBy(asc(users.id)),
     ]);
 
-    const paymentSettings: PaymentSettingsMap = {
-      upi_id: "crystaldesk.sanctuary@icici",
-      display_name: "CrystalDesk Study Sanctuary",
-      bank_account_name: "CrystalDesk Private Library & Residency",
-      bank_ifsc: "ICIC0000182",
-      qr_color: "#00838F",
-      qr_logo_url: "CD",
-      razorpay_key_id: "rzp_live_CrystalDesk99201",
-      razorpay_key_secret: "••••••••",
-      library_address:
-        "Plot 18, Knowledge Crystal Enclave, Rajendra Nagar, New Delhi - 110060",
-      library_phone: "+91 98110-44200",
-    };
-
-    for (const row of allSettings) {
-      if (row.key === "razorpay_key_secret") {
-        paymentSettings.razorpay_key_secret = "••••••••";
-      } else if (row.key in paymentSettings) {
-        paymentSettings[row.key as keyof PaymentSettingsMap] = row.value;
-      }
-    }
+    const paymentSettings: PaymentSettingsMap = buildPaymentSettings(allSettings);
+    // The gateway secret is never sent to the browser.
+    paymentSettings.razorpay_key_secret = "••••••••";
 
     // Non-admin roles never receive gateway key IDs or bank account internal details
     if (caller.role === "STUDENT") {

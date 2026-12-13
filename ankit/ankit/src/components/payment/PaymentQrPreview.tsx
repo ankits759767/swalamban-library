@@ -8,7 +8,7 @@ export default function PaymentQrPreview() {
 
   if (!loaded) return null;
   return (
-    <div className="crystal-glass-elevated rounded-3xl p-5 flex flex-wrap items-center gap-5">
+    <div className="app-surface-elevated rounded-3xl p-5 flex flex-wrap items-center gap-5">
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image} alt="Scan to pay" className="w-40 h-40 rounded-2xl bg-white p-2 object-contain" />

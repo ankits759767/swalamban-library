@@ -1,5 +1,5 @@
 import PaymentQrPreview from "@/components/payment/PaymentQrPreview";
-import type { AppStateData } from "@/types/crystal";
+import type { AppStateData } from "@/types/app";
 
 /** Read-only landing view for newly registered (VIEWER) accounts. */
 export default function ViewerHome({ data }: { data: AppStateData }) {
@@ -17,13 +17,13 @@ export default function ViewerHome({ data }: { data: AppStateData }) {
           ["Seats occupied", data.stats.occupiedSeats],
           ["Hostel beds free", data.stats.totalBeds - data.stats.occupiedBeds],
         ].map(([label, value]) => (
-          <div key={label} className="crystal-glass-elevated rounded-3xl p-5">
+          <div key={label} className="app-surface-elevated rounded-3xl p-5">
             <div className="text-xs text-slate-500">{label}</div>
             <div className="text-2xl font-bold">{value}</div>
           </div>
         ))}
       </div>
-      <div className="crystal-glass-elevated rounded-3xl p-5 space-y-2 text-xs">
+      <div className="app-surface-elevated rounded-3xl p-5 space-y-2 text-xs">
         <h2 className="text-base font-bold">Shifts & monthly fees</h2>
         {data.shifts.map((s) => (
           <div key={s.id} className="flex justify-between gap-3">

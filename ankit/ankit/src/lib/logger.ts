@@ -73,7 +73,7 @@ export function logSecurityEvent(
       event.includes("ERROR")
         ? "WARN"
         : "INFO",
-    service: "crystaldesk-security",
+    service: "swalamban-security",
     event,
     meta: scrubSensitiveData(meta),
   };

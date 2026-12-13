@@ -14,8 +14,8 @@ set -euo pipefail
 TIMESTAMP="$(date -u +"%Y%m%dT%H%M%SZ")"
 DAY_OF_WEEK="$(date -u +"%u")" # 7 = Sunday
 DAY_OF_MONTH="$(date -u +"%d")"
-WORK_DIR="/tmp/crystaldesk_backups"
-RAW_DUMP="${WORK_DIR}/crystaldesk_${TIMESTAMP}.dump"
+WORK_DIR="/tmp/swalamban_backups"
+RAW_DUMP="${WORK_DIR}/swalamban_${TIMESTAMP}.dump"
 ENCRYPTED_ARCHIVE="${RAW_DUMP}.gpg"
 
 : "${DATABASE_URL:?ERROR: DATABASE_URL environment variable is required}"
@@ -36,7 +36,7 @@ notify_monitor() {
   if [[ -n "${BACKUP_MONITOR_WEBHOOK_URL:-}" ]]; then
     curl -fsS -X POST "${BACKUP_MONITOR_WEBHOOK_URL}" \
       -H "Content-Type: application/json" \
-      -d "{\"service\":\"crystaldesk-db-backup\",\"status\":\"${status}\",\"timestamp\":\"${TIMESTAMP}\",\"message\":\"${message}\"}" \
+      -d "{\"service\":\"swalamban-db-backup\",\"status\":\"${status}\",\"timestamp\":\"${TIMESTAMP}\",\"message\":\"${message}\"}" \
       >/dev/null 2>&1 || true
   fi
 }
@@ -78,7 +78,7 @@ elif [[ "${DAY_OF_WEEK}" == "7" ]]; then
   TIER="weekly"
 fi
 
-S3_KEY="${TIER}/crystaldesk_${TIMESTAMP}.dump.gpg"
+S3_KEY="${TIER}/swalamban_${TIMESTAMP}.dump.gpg"
 LOCK_UNTIL="$(date -u -d "+30 days" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || date -u -v+30d +"%Y-%m-%dT%H:%M:%SZ")"
 
 echo "[3/5] Uploading encrypted archive to s3://${BACKUP_S3_BUCKET}/${S3_KEY} with 30-day Object Lock (COMPLIANCE)..."

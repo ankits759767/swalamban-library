@@ -4,7 +4,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { SessionUser, UserRole } from "@/types/crystal";
+import { SessionUser, UserRole } from "@/types/app";
 import { logSecurityEvent } from "@/lib/logger";
 
 export const ALL_ROLES: UserRole[] = ["SUPER_ADMIN", "CO_ADMIN", "VIEWER", "STUDENT"];

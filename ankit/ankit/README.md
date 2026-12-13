@@ -1,56 +1,95 @@
-# CrystalDesk Sanctuary — Private Library & Executive Hostel Management SaaS
+# Swalamban Physical Academy — Library & Hostel Management
 
-A production-ready **Private Study Library & Hostel Residency Management Cloud** built with **Next.js (App Router)**, **PostgreSQL**, **Drizzle ORM**, **Tailwind CSS**, **Framer Motion**, **`qrcode`**, and **`jspdf`**.
+Website and admin software for the academy: public website, online admission with UPI QR payment,
+study seats and shifts, hostel rooms and beds, fee receipts, attendance by QR, and a student portal.
 
----
-
-## 🎨 "Water Crystal" Design System
-- **Base Canvas Gradient**: `#E0F7FA → #B2EBF2 → #80DEEA` (Light Mode) & Deep Abyssal Crystal (`#071921 → #0D313F` in Dark Mode)
-- **Primary Accents**: Deep Aqua (`#00838F`) & Sanctuary Teal (`#00695C`)
-- **Frosted Glass Cards**: `backdrop-filter: blur(18px)`, specular white borders, and water-ripple hover transitions.
-- **Typography**: `Poppins` (Headings), `Inter` (UI Body), and `JetBrains Mono` (Registration Numbers, Seat Codes, UPI References).
+Built with Next.js, PostgreSQL, Tailwind CSS. Sign in with email and password, or with Google.
 
 ---
 
-## 👤 Roles & Sign-in
-Sign in with Google or email/password. New accounts are always `VIEWER` (read-only).
-Roles: `SUPER_ADMIN`, `CO_ADMIN`, `VIEWER`, `STUDENT`. There are no demo accounts.
+## 1. Run it on your computer (Windows, PowerShell)
 
-**Setup:** run `npm run setup`; for Google sign-in, add the Google credentials to `.env`.
-**Existing database:** run `psql "$PG_ADMIN_URL" -f src/db/migrations/0003_auth_rbac_qr.sql` (use an owner account).
+You need **Node.js 20.9 or newer** and **PostgreSQL** installed. Keep the folder outside OneDrive (for example `C:\projects`).
 
----
-
-## 🚀 Key Modules
-1. **Public Landing Page & 5-Step Online Admission Form**:
-   - Step 1: Personal & KYC Photo/ID Upload → Step 2: Contact & Optional Hostel Bed → Step 3: Shift & Live Visual Seat Picker → Step 4: Dynamic UPI QR Payment → Step 5: Auto-generated `LIB2025-XXXX` Registration No + Scannable QR + Printable A6 ID Card PDF.
-2. **Customizable Seat, Hall & Shift Engine**:
-   - Create/Delete Study Halls, Custom Shifts (with custom timing & monthly/quarterly/half-yearly pricing), and numbered Seats (`AC`, `Non-AC`, `Window`, `Cabin`).
-   - Visual color-coded grid (`🟢 Available`, `🔴 Occupied`, `🟡 Reserved`, `⚪ Maintenance`) with click-to-allot drawer.
-3. **Fees + Dynamic UPI QR Payment System**:
-   - Combined Library Fee + Hostel Rent billing, dynamic amount-locked UPI QR codes (`upi://pay?...`), Official PDF Receipt generator (`jspdf`), WhatsApp-ready receipt sharing, and 1-click Fee Due Reminders.
-4. **3-in-1 Multi-Purpose QR Hub**:
-   - **Student ID Card QR** with Printable A6 PDF generator (`105mm × 148mm`).
-   - **Attendance QR Scanner & Gate Log** with real-time check-in/check-out timestamps.
-   - **Dynamic Payment UPI QR Generator**.
-5. **Hostel Management Module**:
-   - Single/Double/Triple room management, visual bed allotment grid, roommate pairing info, mess/food plans, security deposit tracking, and combined billing.
-6. **Student Dashboard**:
-   - Personal digital ID card, QR code, seat & shift info, renewal countdown, "My Fees" instant QR payment, attendance log, and notifications.
-
----
-
-## 🛠️ Local Setup
-Needs Node.js 20.9+ and PostgreSQL.
-
-```bash
+```powershell
+cd C:\projects\library-hostel-system-v2
 npm install
-npm run setup            # asks 3 questions, creates the database, writes .env
-npm run dev              # http://localhost:3000
+npm run setup     # 3 questions: PostgreSQL password, your email, a new admin password
+npm run dev       # open http://localhost:3000
 ```
 
-On Windows, install PostgreSQL first and keep the project outside OneDrive (for example `C:\projects`).
+Sign in with the email and admin password you gave in `npm run setup`.
 Forgot the admin password? Run `npm run setup` again.
 
-Tables are created on first run. If `DATABASE_URL` points at an existing database, back it up first:
-the app upgrades it on startup. Production: `npm run build && npm start`.
+## 2. First-time checklist for the owner
+
+Do these once after the first sign-in (all are in the admin dashboard):
+
+1. **Payment Settings** — enter your own **UPI ID**, account name, address and phone.
+   Until you do, the app shows `set-your-upi@bank` and no real payment QR can be paid.
+   The website footer and receipts show only the details you enter here.
+2. **Seats & Shifts** — the app starts with a sample layout (3 halls, 36 seats, 5 shifts, a few hostel rooms).
+   Change names, timings and prices, or delete what you do not need.
+3. **Users** (Super Admin only) — promote staff to Co-Admin. People who sign up start as Viewer (view only).
+4. **Confirming admissions** — when someone submits the online admission form, their fee is saved as
+   **Pending**. Check the money in your UPI app (the form can capture the 12-digit transaction ID) and
+   then mark the payment **Paid** in Fees. Nobody can mark their own fee as paid.
+
+## 3. Roles
+
+| Role | What they can do |
+|---|---|
+| Super Admin | Everything, including payment settings and changing roles |
+| Co-Admin | Daily work: seats, fees, hostel, attendance. Cannot delete halls or rooms, change payment settings, or change roles |
+| Viewer | View only (default for new sign-ups) |
+| Student | Own ID card, fees and attendance |
+
+There are no demo accounts. Only a Super Admin can change roles, and every change is recorded in the activity history.
+
+## 4. Turn on Google sign-in
+
+Google sign-in needs a **Client ID** and **Client Secret** that only the academy's Google account can create.
+Until they are added, the Google button is greyed out and email sign-in keeps working.
+
+1. Open <https://console.cloud.google.com/> and create a project (for example "Swalamban Academy").
+2. **APIs & Services → OAuth consent screen**: choose **External**, enter the app name
+   "Swalamban Physical Academy", your support email and developer email, save.
+   While the app is in **Testing**, add every Gmail address that should be able to sign in under **Test users**.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+   Add these under **Authorized redirect URIs** (use your real website address in the second one):
+   - `http://localhost:3000/api/auth/callback/google`
+   - `https://YOUR-DOMAIN/api/auth/callback/google`
+4. Copy the Client ID and Client Secret. Run `npm run setup` again and paste them when asked
+   (or put them in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`), then restart `npm run dev`.
+5. To let **anyone** sign in with Google (not just test users), click **Publish app** on the consent screen.
+   Google may ask for a privacy-policy link; the site publishes one at `/privacy`.
+
+Common messages: `redirect_uri_mismatch` means the address in step 3 is not exactly the one in the browser;
+`Access blocked: app has not completed verification` means the Gmail is not in **Test users** yet.
+
+## 5. Sample data (optional)
+
+A fresh install has **no students or payments**. To see the screens filled with sample students for a demo,
+add `SEED_DEMO_DATA="true"` to `.env` **before the very first start** (on an empty database).
+
+## 6. Put it online (production)
+
+1. Use a managed or self-hosted PostgreSQL and set `DATABASE_URL`.
+2. Set `NEXTAUTH_URL` to the public address (must be `https://`), a long random `NEXTAUTH_SECRET`
+   (`openssl rand -base64 32`), and the Google keys if you use Google sign-in.
+3. `npm ci && npm run build && npm start`.
+4. Put the app behind HTTPS. Behind a reverse proxy (Nginx, Cloudflare, Vercel), make sure it
+   **overwrites** the `X-Forwarded-For` header, because rate limits use the visitor's address.
+5. Rate limits are kept in memory, so run a single instance (or add a shared limiter before scaling out).
+6. Back up the database regularly (see `docs/OPERATIONS.md`).
+
+## 7. Useful commands
+
+| Command | What it does |
+|---|---|
+| `npm run setup` | Creates the database and `.env`, sets the admin login |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run typecheck` | TypeScript check |
+
+More: `SECURITY.md` (how sign-in and permissions work), `docs/OPERATIONS.md` (backup, password rotation).

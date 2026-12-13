@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/apiClient";
-import type { SessionUser, UserRole } from "@/types/crystal";
+import type { SessionUser, UserRole } from "@/types/app";
 
 /** The server-verified user for standalone pages. Redirects home if not allowed. */
 export function useSessionUser(allowed: UserRole[]): SessionUser | null {

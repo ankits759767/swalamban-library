@@ -23,10 +23,10 @@ import {
   AppStateData,
   PaymentItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import { apiFetch } from "@/lib/apiClient";
 import {
-  generateCrystalQrDataUrl,
+  generateQrDataUrl,
   buildStudentIdQrPayload,
   downloadPrintableA6IdCardPdf,
 } from "@/lib/pdf-and-qr";
@@ -124,7 +124,7 @@ export default function StudentPortalView({
         joinDate: student.joinDate,
         expiryDate: student.expiryDate,
       });
-      generateCrystalQrDataUrl(payload, "#006064").then(setIdCardQrUrl);
+      generateQrDataUrl(payload, "#3B4219").then(setIdCardQrUrl);
     }
   }, [student, shift, seat, hostelBed, totalPendingAmt]);
 
@@ -176,7 +176,7 @@ export default function StudentPortalView({
       {/* Top Banner + Student Profile Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
             PERSONAL SCHOLAR PORTAL & MY FEES UPI QR
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -193,7 +193,7 @@ export default function StudentPortalView({
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(Number(e.target.value))}
-                className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 font-bold"
+                className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 font-bold"
               >
                 {data.students.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -207,7 +207,7 @@ export default function StudentPortalView({
           <button
             disabled={checkingIn}
             onClick={handleSelfCheckIn}
-            className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
+            className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg"
           >
             <ScanLine className="w-4 h-4" />
             {checkingIn
@@ -247,10 +247,10 @@ export default function StudentPortalView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Digital Scholar Membership Card with QR */}
         <div className="lg:col-span-4">
-          <div className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#00838F]/35 shadow-2xl">
-            <div className="crystal-hero-gradient p-6 text-white text-center">
+          <div className="rounded-3xl overflow-hidden bg-white dark:bg-slate-900 border-2 border-[#4B5320]/35 shadow-2xl">
+            <div className="brand-gradient p-6 text-white text-center">
               <div className="text-[10px] font-bold tracking-widest uppercase opacity-90">
-                CRYSTALDESK SANCTUARY PASS
+                SWALAMBAN ACADEMY PASS
               </div>
               <div className="text-lg font-bold mt-0.5">
                 DIGITAL SCHOLAR ID CARD
@@ -273,7 +273,7 @@ export default function StudentPortalView({
                 {student.examTarget} • +91 {student.mobile}
               </p>
 
-              <div className="my-4 p-3 rounded-2xl bg-cyan-50/75 dark:bg-slate-800 border border-cyan-500/20 inline-block">
+              <div className="my-4 p-3 rounded-2xl bg-rose-50/75 dark:bg-slate-800 border border-[#4B5320]/20 inline-block">
                 {idCardQrUrl && (
                   <img
                     src={idCardQrUrl}
@@ -304,7 +304,7 @@ export default function StudentPortalView({
                   });
                   notify("Downloaded your Printable A6 ID Card PDF!", "success");
                 }}
-                className="w-full py-3 rounded-xl bg-[#00838F] hover:bg-[#00695C] text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow"
+                className="w-full py-3 rounded-xl bg-[#4B5320] hover:bg-[#3B4219] text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow"
               >
                 <Download className="w-4 h-4" /> Download Printable A6 ID Card
                 (PDF)
@@ -317,8 +317,8 @@ export default function StudentPortalView({
         <div className="lg:col-span-8 space-y-6">
           {/* Top 3 Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="crystal-glass rounded-2xl p-5">
-              <div className="flex items-center justify-between text-[#00838F] mb-2">
+            <div className="app-surface rounded-2xl p-5">
+              <div className="flex items-center justify-between text-[#4B5320] mb-2">
                 <span className="text-xs font-bold uppercase">
                   My Study Seat
                 </span>
@@ -326,17 +326,17 @@ export default function StudentPortalView({
               </div>
               <div className="text-2xl font-bold font-mono-code text-slate-900 dark:text-white">
                 Seat {seat?.seatNumber || "A1"}{" "}
-                <span className="text-xs font-sans font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-[#00695C] dark:text-cyan-300">
+                <span className="text-xs font-sans font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-[#3B4219] dark:text-lime-300">
                   {seat?.type || "Cabin"}
                 </span>
               </div>
               <div className="text-xs text-slate-500 mt-1 truncate">
-                {hall?.name || "Hall A — Crystal AC Sanctuary"}
+                {hall?.name || "Hall A — AC Study Hall"}
               </div>
             </div>
 
-            <div className="crystal-glass rounded-2xl p-5">
-              <div className="flex items-center justify-between text-[#00695C] dark:text-teal-300 mb-2">
+            <div className="app-surface rounded-2xl p-5">
+              <div className="flex items-center justify-between text-[#3B4219] dark:text-lime-300 mb-2">
                 <span className="text-xs font-bold uppercase">
                   My Shift & Timing
                 </span>
@@ -352,7 +352,7 @@ export default function StudentPortalView({
               </div>
             </div>
 
-            <div className="crystal-glass rounded-2xl p-5">
+            <div className="app-surface rounded-2xl p-5">
               <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 mb-2">
                 <span className="text-xs font-bold uppercase">
                   Total Fee Due
@@ -371,9 +371,9 @@ export default function StudentPortalView({
           </div>
 
           {/* Hostel Residency Banner */}
-          <div className="crystal-glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="app-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#00838F]/15 text-[#00838F] flex items-center justify-center">
+              <div className="w-11 h-11 rounded-2xl bg-[#4B5320]/15 text-[#4B5320] flex items-center justify-center">
                 <BedDouble className="w-6 h-6" />
               </div>
               <div>
@@ -400,14 +400,14 @@ export default function StudentPortalView({
                   "info"
                 );
               }}
-              className="px-3 py-1.5 rounded-xl crystal-glass text-xs font-bold text-[#00838F] dark:text-cyan-300 flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl app-surface text-xs font-bold text-[#4B5320] dark:text-lime-300 flex items-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" /> {data.paymentSettings.upi_id}
             </button>
           </div>
 
           {/* "MY FEES" — PENDING INVOICES & PAYMENT HISTORY */}
-          <div className="crystal-glass-elevated rounded-3xl p-6 space-y-5">
+          <div className="app-surface-elevated rounded-3xl p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -420,7 +420,7 @@ export default function StudentPortalView({
               {pendingInvoices.length > 0 ? (
                 <button
                   onClick={() => setPayModalInvoice(pendingInvoices[0])}
-                  className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
+                  className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg"
                 >
                   <QrCode className="w-4 h-4" /> Pay Pending ₹
                   {totalPendingAmt.toLocaleString("en-IN")} Now
@@ -440,7 +440,7 @@ export default function StudentPortalView({
                     key={inv.id}
                     className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-4 transition ${
                       isPaid
-                        ? "bg-white/75 dark:bg-slate-900/75 border-cyan-500/20"
+                        ? "bg-white/75 dark:bg-slate-900/75 border-[#4B5320]/20"
                         : "bg-amber-500/5 border-amber-500/40 shadow-sm"
                     }`}
                   >
@@ -482,7 +482,7 @@ export default function StudentPortalView({
                       {!isPaid ? (
                         <button
                           onClick={() => setPayModalInvoice(inv)}
-                          className="water-ripple-btn crystal-hero-gradient text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                          className="btn-shine brand-gradient text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                         >
                           <QrCode className="w-3.5 h-3.5" /> Pay Now (UPI QR)
                         </button>
@@ -490,7 +490,7 @@ export default function StudentPortalView({
                         <>
                           <button
                             onClick={() => setPayModalInvoice(inv)}
-                            className="px-3 py-2 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
+                            className="px-3 py-2 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1"
                             title="View Locked PAID QR Stamp"
                           >
                             <QrCode className="w-3.5 h-3.5 text-emerald-600" />{" "}
@@ -506,7 +506,7 @@ export default function StudentPortalView({
                                 settings: data.paymentSettings,
                               })
                             }
-                            className="px-3.5 py-2 rounded-xl bg-[#00695C] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-95 transition shadow-sm"
+                            className="px-3.5 py-2 rounded-xl bg-[#3B4219] text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-95 transition shadow-sm"
                           >
                             <FileText className="w-3.5 h-3.5" /> Receipt PDF
                           </button>
@@ -521,9 +521,9 @@ export default function StudentPortalView({
 
           {/* Bottom Split: Attendance History + Personal Notifications */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="crystal-glass rounded-3xl p-5">
+            <div className="app-surface rounded-3xl p-5">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#00838F]" /> My Attendance Log (
+                <Clock className="w-4 h-4 text-[#4B5320]" /> My Attendance Log (
                 {studentAttendance.length})
               </h4>
               <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
@@ -536,7 +536,7 @@ export default function StudentPortalView({
                   studentAttendance.map((att) => (
                     <div
                       key={att.id}
-                      className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-cyan-500/15 flex items-center justify-between text-xs"
+                      className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-[#4B5320]/15 flex items-center justify-between text-xs"
                     >
                       <div>
                         <div className="font-bold text-slate-800 dark:text-white">
@@ -555,18 +555,18 @@ export default function StudentPortalView({
               </div>
             </div>
 
-            <div className="crystal-glass rounded-3xl p-5">
+            <div className="app-surface rounded-3xl p-5">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                <Bell className="w-4 h-4 text-[#00838F]" /> Scholar Alerts &
+                <Bell className="w-4 h-4 text-[#4B5320]" /> Scholar Alerts &
                 Reminders
               </h4>
               <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                 {studentNotifications.map((n) => (
                   <div
                     key={n.id}
-                    className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-cyan-500/15 text-xs"
+                    className="p-3 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-[#4B5320]/15 text-xs"
                   >
-                    <div className="font-bold text-[#00695C] dark:text-cyan-300">
+                    <div className="font-bold text-[#3B4219] dark:text-lime-300">
                       {n.title}
                     </div>
                     <p className="text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">

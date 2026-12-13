@@ -20,7 +20,7 @@ async function findUser(id: number): Promise<AdapterUser | null> {
   return row ? toAdapterUser(row) : null;
 }
 
-export const crystalAdapter: Adapter = {
+export const appAdapter: Adapter = {
   async createUser(data) {
     const email = data.email.toLowerCase();
     // The role is fixed here. Nothing from Google or the client can set it.

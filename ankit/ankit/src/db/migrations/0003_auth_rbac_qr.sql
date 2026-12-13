@@ -51,9 +51,9 @@ CREATE TABLE IF NOT EXISTS payment_settings (
 -- The app logs sessions out by deleting rows.
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crystal_app_user') THEN
-    GRANT SELECT, INSERT, UPDATE, DELETE ON sessions TO crystal_app_user;
-    GRANT SELECT, INSERT, UPDATE ON accounts, payment_settings TO crystal_app_user;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'academy_app_user') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON sessions TO academy_app_user;
+    GRANT SELECT, INSERT, UPDATE ON accounts, payment_settings TO academy_app_user;
   END IF;
 END $$;
 

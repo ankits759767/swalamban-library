@@ -14,7 +14,7 @@ import {
   AppStateData,
   PaymentItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import { generateAndDownloadPaymentReceiptPDF } from "./ReceiptPDF";
 import { apiFetch } from "@/lib/apiClient";
 
@@ -110,7 +110,7 @@ export default function MarkPaidModal({
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
-        className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full border-2 border-[#00838F]/40 shadow-2xl"
+        className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full border-2 border-[#4B5320]/40 shadow-2xl"
       >
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -130,7 +130,7 @@ export default function MarkPaidModal({
         </div>
 
         {/* Invoice Summary Pill */}
-        <div className="p-4 rounded-2xl bg-cyan-50/80 dark:bg-slate-800/80 border border-cyan-500/25 mb-5 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-rose-50/80 dark:bg-slate-800/80 border border-[#4B5320]/25 mb-5 flex items-center justify-between">
           <div>
             <div className="text-sm font-bold text-slate-900 dark:text-white">
               {student?.name} ({student?.regNo})
@@ -140,7 +140,7 @@ export default function MarkPaidModal({
               {payment.purpose || "Library Fee"}
             </div>
           </div>
-          <div className="text-2xl font-extrabold font-mono-code text-[#00695C] dark:text-cyan-300">
+          <div className="text-2xl font-extrabold font-mono-code text-[#3B4219] dark:text-lime-300">
             ₹{payment.amount.toLocaleString("en-IN")}
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function MarkPaidModal({
           {/* Payment Mode */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2 flex items-center gap-1.5">
-              <CreditCard className="w-3.5 h-3.5 text-[#00838F]" /> Payment Mode
+              <CreditCard className="w-3.5 h-3.5 text-[#4B5320]" /> Payment Mode
               *
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -160,8 +160,8 @@ export default function MarkPaidModal({
                   onClick={() => setMode(m)}
                   className={`py-2.5 rounded-xl text-xs font-bold border transition ${
                     mode === m
-                      ? "crystal-hero-gradient text-white border-transparent shadow"
-                      : "bg-white/80 dark:bg-slate-800 border-cyan-500/20"
+                      ? "brand-gradient text-white border-transparent shadow"
+                      : "bg-white/80 dark:bg-slate-800 border-[#4B5320]/20"
                   }`}
                 >
                   {m}
@@ -174,7 +174,7 @@ export default function MarkPaidModal({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                <Hash className="w-3.5 h-3.5 text-[#00838F]" /> UTR / Reference
+                <Hash className="w-3.5 h-3.5 text-[#4B5320]" /> UTR / Reference
                 Number (Optional)
               </label>
               <button
@@ -184,7 +184,7 @@ export default function MarkPaidModal({
                     `4112${Math.floor(10000000 + Math.random() * 90000000)}`
                   )
                 }
-                className="text-[11px] font-bold text-[#00838F] hover:underline"
+                className="text-[11px] font-bold text-[#4B5320] hover:underline"
               >
                 Auto-fill Sample UTR
               </button>
@@ -194,14 +194,14 @@ export default function MarkPaidModal({
               value={utr}
               onChange={(e) => setUtr(e.target.value)}
               placeholder="e.g., 408911209841 (12-digit UPI UTR)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
             />
           </div>
 
           {/* Notes */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[#00838F]" /> Verification
+              <FileText className="w-3.5 h-3.5 text-[#4B5320]" /> Verification
               Notes
             </label>
             <input
@@ -209,7 +209,7 @@ export default function MarkPaidModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., Verified in GPay Business / ICICI UPI"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-xs"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-xs"
             />
           </div>
 
@@ -235,7 +235,7 @@ export default function MarkPaidModal({
             <button
               type="submit"
               disabled={submitting}
-              className="water-ripple-btn bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg transition disabled:opacity-50"
+              className="btn-shine bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg transition disabled:opacity-50"
             >
               <CheckCircle2 className="w-4 h-4" />
               {submitting ? "Verifying..." : "Confirm & Issue Receipt"}

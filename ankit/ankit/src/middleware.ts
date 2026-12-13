@@ -13,12 +13,21 @@ interface RateWindow {
 
 const rateBuckets = new Map<string, RateWindow>();
 
+/** Keep memory bounded: drop expired windows once the table gets large. */
+function purgeExpired(now: number): void {
+  if (rateBuckets.size < 5000) return;
+  for (const [key, value] of rateBuckets) {
+    if (now >= value.resetAt) rateBuckets.delete(key);
+  }
+}
+
 function checkSlidingLimit(
   key: string,
   limit: number,
   windowMs: number
 ): { allowed: boolean; remaining: number; resetSec: number } {
   const now = Date.now();
+  purgeExpired(now);
   const current = rateBuckets.get(key);
 
   if (!current || now >= current.resetAt) {
@@ -64,17 +73,19 @@ export async function middleware(req: NextRequest) {
 
   // 2. Tiered API Rate Limiting
   if (pathname.startsWith("/api/auth")) {
-    // Allow CSRF & session-check GETs higher ceiling, strict limit on POST mutations
+    // Many students can share one Wi-Fi address, so these are generous.
+    // Password guessing is limited per account by the lockout and by the
+    // per-email limit inside the sign-in handler.
     const isReadCheck = req.method === "GET";
     const rate = checkSlidingLimit(
       `auth_${isReadCheck ? "read" : "write"}_${ip}`,
-      isReadCheck ? 60 : 15,
+      isReadCheck ? 1000 : 200,
       15 * 60 * 1000
     );
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `Rate limit exceeded. Try again in ${rate.resetSec} seconds.`,
+          error: `Too many requests. Please try again in ${rate.resetSec} seconds.`,
         },
         {
           status: 429,
@@ -86,11 +97,11 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname.startsWith("/api/payment")) {
-    const rate = checkSlidingLimit(`pay_${actorKey}`, 30, 60 * 1000);
+    const rate = checkSlidingLimit(`pay_${actorKey}`, 120, 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `Payment API rate limit exceeded (30 req/min). Retry in ${rate.resetSec}s.`,
+          error: `Too many requests. Please try again in ${rate.resetSec} seconds.`,
         },
         { status: 429 }
       );
@@ -98,11 +109,24 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname === "/api/state") {
-    const rate = checkSlidingLimit(`state_${actorKey}`, 60, 60 * 1000);
+    const rate = checkSlidingLimit(`state_${actorKey}`, 300, 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json(
         {
-          error: `State API rate limit exceeded (60 req/min). Retry in ${rate.resetSec}s.`,
+          error: `Too many requests. Please try again in ${rate.resetSec} seconds.`,
+        },
+        { status: 429 }
+      );
+    }
+  }
+
+  // Public admission form: stop one address from filling every seat.
+  if (pathname === "/api/admissions" && req.method === "POST") {
+    const rate = checkSlidingLimit(`admission_${ip}`, 20, 60 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many requests. Please try again in ${rate.resetSec} seconds.`,
         },
         { status: 429 }
       );
@@ -113,7 +137,7 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/api/") && !pathname.startsWith("/api/admissions")) {
     if (!hasSession) {
       return NextResponse.json(
-        { error: "Authentication required. Valid session cookie missing." },
+        { error: "Please sign in to continue." },
         { status: 401 }
       );
     }

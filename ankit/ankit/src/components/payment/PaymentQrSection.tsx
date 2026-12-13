@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { apiFetch } from "@/lib/apiClient";
 import { usePaymentQr, useQrImage } from "@/components/payment/usePaymentQr";
 import { PaymentQrSchema } from "@/lib/validation/schemas";
-import type { PaymentQrSettings, UserRole } from "@/types/crystal";
+import type { PaymentQrSettings, UserRole } from "@/types/app";
 
 interface Props {
   role: UserRole;
@@ -67,11 +67,11 @@ export default function PaymentQrSection({ role, onRefresh, notify }: Props) {
   };
 
   const input =
-    "w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm disabled:opacity-60";
+    "w-full mt-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm disabled:opacity-60";
 
   return (
     <div className="grid lg:grid-cols-2 gap-6">
-      <form onSubmit={save} className="crystal-glass-elevated rounded-3xl p-6 space-y-4">
+      <form onSubmit={save} className="app-surface-elevated rounded-3xl p-6 space-y-4">
         <h3 className="text-base font-bold text-slate-900 dark:text-white">Payment QR Codes</h3>
         {!canEdit && <p className="text-xs text-slate-500">Read-only. Only SUPER_ADMIN can change these.</p>}
         <fieldset disabled={!canEdit || saving} className="space-y-3">
@@ -106,13 +106,13 @@ export default function PaymentQrSection({ role, onRefresh, notify }: Props) {
             </button>
           )}
           {canEdit && (
-            <button type="submit" className="crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold">
+            <button type="submit" className="brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold">
               {saving ? "Saving..." : "Save Payment QR"}
             </button>
           )}
         </fieldset>
       </form>
-      <div className="crystal-glass-elevated rounded-3xl p-6 text-center">
+      <div className="app-surface-elevated rounded-3xl p-6 text-center">
         <div className="text-xs font-bold mb-3">
           Preview ({form.qrImage ? "uploaded image" : "generated from UPI ID"})
         </div>

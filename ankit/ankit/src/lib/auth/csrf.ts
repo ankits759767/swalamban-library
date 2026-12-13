@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { logSecurityEvent } from "@/lib/logger";
 
-export const CSRF_COOKIE_NAME = "crystal_csrf_token";
+export const CSRF_COOKIE_NAME = "swalamban_csrf_token";
 export const CSRF_HEADER_NAME = "x-csrf-token";
 
 export function generateCsrfToken(): string {
@@ -47,7 +47,7 @@ export function validateCsrfRequest(req: NextRequest): {
     return {
       valid: false,
       response: NextResponse.json(
-        { error: "Invalid or missing CSRF security token." },
+        { error: "Your session has expired. Please refresh the page and try again." },
         { status: 403 }
       ),
     };
@@ -68,7 +68,7 @@ export function validateCsrfRequest(req: NextRequest): {
     return {
       valid: false,
       response: NextResponse.json(
-        { error: "CSRF token verification failed." },
+        { error: "Your session has expired. Please refresh the page and try again." },
         { status: 403 }
       ),
     };

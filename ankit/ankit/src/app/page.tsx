@@ -1,6 +1,16 @@
 "use client";
 
+/**
+ * Security Purpose:
+ * Root page (`HomePage`).
+ * - `sessionUser` starts as `null` and is only set from a server response.
+ * - The workspace renders only after `/api/auth/me` (or sign-in) verifies a session.
+ * - Sign in with Google or email/password. All role checks happen on the server.
+ */
+
 import React, { useState, useEffect, useCallback } from "react";
+import BrandLogo from "@/components/brand/BrandLogo";
+import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -15,7 +25,6 @@ import {
   Sun,
   LogIn,
   LogOut,
-  Shield,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -23,13 +32,14 @@ import {
   AlertCircle,
   Info,
   TrendingUp,
+  Clock,
+  ShieldCheck,
   Download,
   Globe,
   FileSpreadsheet,
   X,
   Search,
   Settings,
-  Lock,
   KeyRound,
 } from "lucide-react";
 import {
@@ -38,7 +48,7 @@ import {
   SessionUser,
   StudentItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import LandingAndAdmissionView from "@/components/LandingAndAdmissionView";
 import SeatAndShiftModule from "@/components/SeatAndShiftModule";
 import FeesAndQrModule from "@/components/FeesAndQrModule";
@@ -98,23 +108,13 @@ interface LoginGateProps {
   onSwitchToPublic: (mode: "landing" | "admission") => void;
 }
 
-function ArmyLogoBadge({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const boxClass =
-    size === "lg"
-      ? "w-14 h-14 rounded-2xl"
-      : size === "sm"
-      ? "w-9 h-9 rounded-xl"
-      : "w-10 h-10 rounded-2xl";
-  const iconClass = size === "lg" ? "w-7 h-7" : "w-5 h-5";
-
-  return (
-    <div
-      className={`${boxClass} crystal-hero-gradient text-[#F5E6C4] flex items-center justify-center shadow-lg shrink-0`}
-    >
-      <Shield className={iconClass} />
-    </div>
-  );
-}
+const ROLE_LABELS: Record<string, string> = {
+  SUPER_ADMIN: "Super Admin",
+  CO_ADMIN: "Co-Admin",
+  VIEWER: "Viewer",
+  STUDENT: "Student",
+};
+const roleLabel = (role: string): string => ROLE_LABELS[role] ?? role;
 
 function LoginGate({
   authTab,
@@ -130,34 +130,33 @@ function LoginGate({
   onSwitchToPublic,
 }: LoginGateProps) {
   return (
-    <div className="flex-1 flex items-center justify-center p-4 sm:p-8 bg-[#FFE4EC]">
+    <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="crystal-glass-elevated rounded-3xl p-6 sm:p-10 max-w-md w-full border-2 border-[#4B5320]/30 shadow-2xl space-y-6"
+        className="app-surface-elevated rounded-3xl p-6 sm:p-10 max-w-md w-full border-2 border-[#4B5320]/35 shadow-2xl space-y-6"
       >
         <div className="text-center space-y-2">
-          <div className="flex justify-center">
-            <ArmyLogoBadge size="lg" />
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4B5320]/15 text-[#2F3614] dark:text-[#F5E6C4] text-[11px] font-bold uppercase tracking-wider">
-            <Lock className="w-3.5 h-3.5" /> Swalamban Physical Academy
-          </span>
+          <BrandLogo size={68} className="mx-auto" />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            {authTab === "login"
-              ? "Sign In to Swalamban Physical Academy"
-              : "Cadet / Scholar Registration"}
+            {BRAND_NAME}
           </h1>
+          <p className="text-sm font-semibold text-[#4B5320] dark:text-lime-200">
+            {authTab === "login"
+              ? "Sign in to your account"
+              : "Create your account"}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-pink-100/80 dark:bg-slate-800">
+        {/* Mode Toggle: Sign In vs Create Scholar Account */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#4B5320]/5 dark:bg-slate-800">
           <button
             type="button"
             onClick={() => setAuthTab("login")}
             className={`py-2.5 rounded-lg text-xs font-bold transition ${
               authTab === "login"
-                ? "crystal-hero-gradient text-[#F5E6C4] shadow"
-                : "text-slate-700 dark:text-slate-300"
+                ? "bg-[#4B5320] text-white shadow"
+                : "text-slate-600 dark:text-slate-300"
             }`}
           >
             Sign In
@@ -167,11 +166,11 @@ function LoginGate({
             onClick={() => setAuthTab("signup")}
             className={`py-2.5 rounded-lg text-xs font-bold transition ${
               authTab === "signup"
-                ? "crystal-hero-gradient text-[#F5E6C4] shadow"
-                : "text-slate-700 dark:text-slate-300"
+                ? "bg-[#4B5320] text-white shadow"
+                : "text-slate-600 dark:text-slate-300"
             }`}
           >
-            New Signup
+            Create Account
           </button>
         </div>
 
@@ -181,7 +180,7 @@ function LoginGate({
           {authTab === "signup" && (
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                Full Name *
+                Scholar Full Name *
               </label>
               <input
                 type="text"
@@ -193,6 +192,9 @@ function LoginGate({
                 placeholder="Enter your full legal name"
                 className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
               />
+              <span className="text-[10px] text-slate-500 mt-1 block">
+                New accounts get view-only access until the academy approves them.
+              </span>
             </div>
           )}
 
@@ -206,7 +208,7 @@ function LoginGate({
               autoComplete="email"
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
-              placeholder="you@swalambanacademy.in"
+              placeholder="you@example.com"
               className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
             />
           </div>
@@ -230,15 +232,21 @@ function LoginGate({
               }
               className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
             />
+            {authTab === "signup" && (
+              <span className="text-[10px] text-slate-500 mt-1 block">
+                Policy: Min 12 characters with uppercase, lowercase, number, and
+                symbol.
+              </span>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={authLoading}
-            className="w-full water-ripple-btn crystal-hero-gradient text-[#F5E6C4] py-3.5 rounded-xl font-bold text-sm shadow-xl disabled:opacity-50"
+            className="w-full btn-shine brand-gradient text-white py-3.5 rounded-xl font-bold text-sm shadow-xl disabled:opacity-50"
           >
             {authLoading
-              ? "Signing in..."
+              ? "Please wait..."
               : authTab === "login"
               ? "Sign In"
               : "Create Account"}
@@ -249,14 +257,14 @@ function LoginGate({
           <button
             type="button"
             onClick={() => onSwitchToPublic("landing")}
-            className="font-bold text-[#4B5320] dark:text-pink-200 hover:underline flex items-center gap-1"
+            className="font-bold text-[#4B5320] dark:text-lime-300 hover:underline flex items-center gap-1"
           >
             <Globe className="w-3.5 h-3.5" /> Public Website
           </button>
           <button
             type="button"
             onClick={() => onSwitchToPublic("admission")}
-            className="font-bold text-[#2F3614] dark:text-pink-200 hover:underline flex items-center gap-1"
+            className="font-bold text-[#3B4219] dark:text-lime-300 hover:underline flex items-center gap-1"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" /> Online Admission Form
           </button>
@@ -266,20 +274,23 @@ function LoginGate({
   );
 }
 
-export default function SwalambanAcademyPage() {
+export default function HomePage() {
   const [data, setData] = useState<AppStateData | null>(null);
   const [publicCatalog, setPublicCatalog] = useState<AppStateData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [darkMode, setDarkMode] = useState<boolean>(false);
 
+  // Top-level mode: "workspace" | "landing" | "admission"
   const [viewMode, setViewMode] = useState<
     "workspace" | "landing" | "admission"
   >("workspace");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("dashboard");
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
 
+  // SECURITY FIX #1: Default sessionUser is strictly `null` (never SUPER_ADMIN)
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
 
+  // Auth Modal / LoginGate State
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
   const [authTab, setAuthTab] = useState<"login" | "signup">("login");
   const [authEmail, setAuthEmail] = useState<string>("");
@@ -287,9 +298,13 @@ export default function SwalambanAcademyPage() {
   const [authName, setAuthName] = useState<string>("");
   const [authLoading, setAuthLoading] = useState<boolean>(false);
 
+  // Notification Drawer
   const [showNotifDrawer, setShowNotifDrawer] = useState<boolean>(false);
+
+  // Student Directory Search
   const [studentSearch, setStudentSearch] = useState<string>("");
 
+  // Global Payment Receive QR Modals
   const [globalReceiveOpen, setGlobalReceiveOpen] = useState<boolean>(false);
   const [globalReceiveStudent, setGlobalReceiveStudent] =
     useState<StudentItem | null>(null);
@@ -298,6 +313,7 @@ export default function SwalambanAcademyPage() {
   const [globalReceiptData, setGlobalReceiptData] =
     useState<FullReceiptPayload | null>(null);
 
+  // Toast Notifications
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const notify = useCallback(
@@ -311,6 +327,7 @@ export default function SwalambanAcademyPage() {
     []
   );
 
+  // Register global 401 and 403 handlers on `apiClient`
   useEffect(() => {
     registerApiSecurityHandlers({
       onUnauthorized: () => {
@@ -335,7 +352,7 @@ export default function SwalambanAcademyPage() {
         setPublicCatalog(json);
       }
     } catch {
-      // Safe fallback
+      // Safe fallback; never log stack trace to console
     }
   }, []);
 
@@ -356,6 +373,7 @@ export default function SwalambanAcademyPage() {
     }
   }, [notify]);
 
+  // Hydrate session on mount from `GET /api/auth/me`
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -365,7 +383,12 @@ export default function SwalambanAcademyPage() {
 
         const params = new URLSearchParams(window.location.search);
         if (params.has("error")) {
-          notify("Google sign-in failed. Please try again.", "error");
+          notify(
+            params.get("error") === "google_unavailable"
+              ? "Google sign-in is not available yet. Please use email and password."
+              : "Google sign-in could not be completed. Please try again or use email and password.",
+            "error"
+          );
           window.history.replaceState(null, "", window.location.pathname);
         }
 
@@ -384,7 +407,7 @@ export default function SwalambanAcademyPage() {
           }
         }
       } catch {
-        // Stay at LoginGate
+        // Unauthenticated visitors remain at LoginGate
       } finally {
         if (mounted) {
           setLoading(false);
@@ -449,7 +472,10 @@ export default function SwalambanAcademyPage() {
       setViewMode("workspace");
       setActiveTab(homeTab(json.user.role));
       await fetchAuthenticatedState();
-      notify(`Welcome ${json.user.name} (${json.user.role})`, "success");
+      notify(
+        `Authenticated as ${json.user.name} (${json.user.role})`,
+        "success"
+      );
     } catch {
       notify("Unable to reach authentication service.", "error");
     } finally {
@@ -464,14 +490,15 @@ export default function SwalambanAcademyPage() {
         body: JSON.stringify({ action: "logout" }),
       });
     } catch {
-      // Local cleanup
+      // Proceed with local state cleanup
     } finally {
       setSessionUser(null);
       setData(null);
       setShowNotifDrawer(false);
-      notify("Signed out.", "info");
+      notify("Signed out and session token revoked.", "info");
     }
   };
+
 
   const handleMarkNotificationsRead = async () => {
     try {
@@ -488,14 +515,15 @@ export default function SwalambanAcademyPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[#FFE4EC]">
-        <div className="crystal-glass-elevated rounded-3xl p-8 max-w-md w-full text-center space-y-4">
-          <div className="flex justify-center">
-            <ArmyLogoBadge size="lg" />
-          </div>
+      <div className="min-h-screen flex flex-col items-center justify-center p-6">
+        <div className="app-surface-elevated rounded-3xl p-8 max-w-md w-full text-center space-y-4">
+          <BrandLogo size={72} className="mx-auto animate-pulse" />
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-            Loading Swalamban Physical Academy...
+            {BRAND_NAME}
           </h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Loading, please wait...
+          </p>
           <div className="space-y-2 pt-2">
             <div className="h-3 rounded-full bg-[#4B5320]/20 animate-pulse w-full" />
             <div className="h-3 rounded-full bg-[#4B5320]/20 animate-pulse w-4/5 mx-auto" />
@@ -547,7 +575,7 @@ export default function SwalambanAcademyPage() {
     },
     {
       id: "students",
-      label: "Cadets Directory",
+      label: "Scholars Directory",
       icon: Users,
       roles: ["SUPER_ADMIN", "CO_ADMIN"],
     },
@@ -584,8 +612,8 @@ export default function SwalambanAcademyPage() {
   const activePublicOrAuthData = data || publicCatalog;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFE4EC]">
-      {/* Floating Toasts */}
+    <div className="min-h-screen flex flex-col">
+      {/* Floating Glassmorphic Toasts */}
       <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
         <AnimatePresence>
           {toasts.map((t) => (
@@ -599,7 +627,7 @@ export default function SwalambanAcademyPage() {
                   ? "bg-emerald-950/90 text-emerald-50 border-emerald-400/40"
                   : t.type === "error"
                   ? "bg-red-950/90 text-red-50 border-red-400/40"
-                  : "bg-slate-900/90 text-pink-50 border-pink-300/40"
+                  : "bg-slate-900/90 text-lime-50 border-[#4B5320]/40"
               }`}
             >
               {t.type === "success" ? (
@@ -607,7 +635,7 @@ export default function SwalambanAcademyPage() {
               ) : t.type === "error" ? (
                 <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               ) : (
-                <Info className="w-5 h-5 text-pink-300 shrink-0 mt-0.5" />
+                <Info className="w-5 h-5 text-lime-400 shrink-0 mt-0.5" />
               )}
               <div className="text-xs font-medium leading-relaxed">
                 {t.message}
@@ -618,79 +646,79 @@ export default function SwalambanAcademyPage() {
       </div>
 
       {/* TOP GLOBAL HEADER BAR */}
-      <header className="sticky top-0 z-40 crystal-glass border-b border-pink-200/80 dark:border-pink-400/20 px-4 sm:px-6 py-3">
+      <header className="sticky top-0 z-40 app-surface border-b border-white/60 dark:border-[#4B5320]/20 px-4 sm:px-6 py-3">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          {/* Brand Logo */}
           <div className="flex items-center gap-3">
             <button
-              type="button"
               onClick={() => setViewMode("landing")}
-              aria-label="Swalamban Physical Academy Home"
+              className="rounded-2xl"
+              aria-label="Go to home"
             >
-              <ArmyLogoBadge size="md" />
+              <BrandLogo size={42} />
             </button>
             <div>
-              <span className="font-heading font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">
-                Swalamban Physical Academy
+              <span className="font-heading font-bold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white">
+                {BRAND_NAME}
               </span>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 hidden sm:block">
-                Physical Training, Study Library & Hostel Management
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+                {BRAND_TAGLINE} Management
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/75 dark:bg-slate-900/70 border border-[#4B5320]/20">
+          {/* Center Mode Switcher */}
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white/60 dark:bg-slate-900/70 border border-[#4B5320]/25">
             <button
-              type="button"
               onClick={() => setViewMode("landing")}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 viewMode === "landing"
-                  ? "crystal-hero-gradient text-[#F5E6C4] shadow"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-pink-100/70"
+                  ? "brand-gradient text-white shadow"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-white/60"
               }`}
             >
               <Globe className="w-3.5 h-3.5" /> Public Website
             </button>
             <button
-              type="button"
               onClick={() => setViewMode("admission")}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 viewMode === "admission"
-                  ? "crystal-hero-gradient text-[#F5E6C4] shadow"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-pink-100/70"
+                  ? "brand-gradient text-white shadow"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-white/60"
               }`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" /> Online Admission Form
             </button>
             <button
-              type="button"
               onClick={() => setViewMode("workspace")}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                 viewMode === "workspace"
-                  ? "crystal-hero-gradient text-[#F5E6C4] shadow"
-                  : "text-slate-700 dark:text-slate-300 hover:bg-pink-100/70"
+                  ? "brand-gradient text-white shadow"
+                  : "text-slate-700 dark:text-slate-300 hover:bg-white/60"
               }`}
             >
-              <LayoutDashboard className="w-3.5 h-3.5" /> Workspace
+              <LayoutDashboard className="w-3.5 h-3.5" /> Dashboard
             </button>
           </div>
 
+          {/* Right Controls: Verified Session Badge, Notifications, Dark Mode, Sign In / Out */}
           <div className="flex items-center gap-2">
             {sessionUser && (
-              <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4B5320]/15 border border-[#4B5320]/30 text-xs font-bold text-[#2F3614] dark:text-pink-200">
-                <span>{sessionUser.role}</span>
+              <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{roleLabel(sessionUser.role)}</span>
               </div>
             )}
 
             {sessionUser && (
               <button
-                type="button"
                 onClick={() => setShowNotifDrawer(!showNotifDrawer)}
-                className="relative p-2.5 rounded-xl crystal-glass text-slate-700 dark:text-slate-200 hover:bg-white transition"
+                className="relative p-2.5 rounded-xl app-surface text-slate-700 dark:text-slate-200 hover:bg-white transition"
                 title="Notifications"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
@@ -698,10 +726,9 @@ export default function SwalambanAcademyPage() {
             )}
 
             <button
-              type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2.5 rounded-xl crystal-glass text-slate-700 dark:text-slate-200 hover:bg-white transition"
-              title="Toggle Theme"
+              className="p-2.5 rounded-xl app-surface text-slate-700 dark:text-slate-200 hover:bg-white transition"
+              title="Toggle dark mode"
             >
               {darkMode ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -712,18 +739,17 @@ export default function SwalambanAcademyPage() {
 
             {sessionUser ? (
               <button
-                type="button"
                 onClick={handleLogout}
                 className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow"
+                title="Sign Out & Revoke Session"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>
               </button>
             ) : (
               <button
-                type="button"
                 onClick={() => setShowAuthModal(true)}
-                className="px-3.5 py-2 rounded-xl crystal-hero-gradient text-[#F5E6C4] text-xs font-bold flex items-center gap-1.5 transition shadow"
+                className="px-3.5 py-2 rounded-xl bg-[#4B5320] hover:bg-[#3B4219] text-white text-xs font-bold flex items-center gap-1.5 transition shadow"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Sign In</span>
@@ -735,7 +761,7 @@ export default function SwalambanAcademyPage() {
 
       {/* MAIN BODY */}
       {viewMode !== "workspace" && activePublicOrAuthData ? (
-        <main className="flex-1 bg-[#FFE4EC]">
+        <main className="flex-1">
           <LandingAndAdmissionView
             data={activePublicOrAuthData}
             mode={viewMode}
@@ -748,6 +774,7 @@ export default function SwalambanAcademyPage() {
           />
         </main>
       ) : !sessionUser || !data ? (
+        /* SECURITY GATE: Workspace NEVER renders without a server-verified sessionUser */
         <LoginGate
           authTab={authTab}
           setAuthTab={setAuthTab}
@@ -762,44 +789,44 @@ export default function SwalambanAcademyPage() {
           onSwitchToPublic={(m) => setViewMode(m)}
         />
       ) : (
-        <div className="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row gap-6 px-4 sm:px-6 py-6 bg-[#FFE4EC]">
-          {/* SIDEBAR */}
+        <div className="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row gap-6 px-4 sm:px-6 py-6">
+          {/* COLLAPSIBLE GLASSMORPHIC SIDEBAR */}
           <aside
-            className={`crystal-glass-elevated rounded-3xl p-4 flex flex-col justify-between transition-all duration-300 shrink-0 ${
+            className={`app-surface-elevated rounded-3xl p-4 flex flex-col justify-between transition-all duration-300 shrink-0 ${
               sidebarCollapsed ? "lg:w-20" : "lg:w-64"
             }`}
           >
             <div className="space-y-4">
               {!sidebarCollapsed && (
-                <div className="p-3.5 rounded-2xl bg-[#4B5320]/10 border border-[#4B5320]/25">
+                <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#4B5320]/15 to-[#3B4219]/15 border border-[#4B5320]/25">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#2F3614] dark:text-[#F5E6C4]">
-                      {sessionUser.role.replace("_", " ")}
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#3B4219] dark:text-lime-300">
+                      VERIFIED {sessionUser.role.replace("_", " ")}
                     </span>
-                    <Shield className="w-4 h-4 text-[#4B5320]" />
+                    <ShieldCheck className="w-4 h-4 text-[#4B5320]" />
                   </div>
                   <div className="text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
                     {sessionUser.name}
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  <div className="text-[11px] text-slate-500 truncate">
                     {sessionUser.email}
                   </div>
                 </div>
               )}
 
+              {/* Navigation Links */}
               <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
                 {visibleNavItems.map((item) => {
                   const active = activeTab === item.id;
                   return (
                     <button
                       key={item.id}
-                      type="button"
                       onClick={() => setActiveTab(item.id)}
                       title={item.label}
                       className={`flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition shrink-0 ${
                         active
-                          ? "crystal-hero-gradient text-[#F5E6C4] shadow-lg"
-                          : "text-slate-800 dark:text-slate-200 hover:bg-pink-100/80 dark:hover:bg-slate-800/70"
+                          ? "brand-gradient text-white shadow-lg"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-800/70"
                       }`}
                     >
                       <item.icon className="w-5 h-5 shrink-0" />
@@ -813,17 +840,15 @@ export default function SwalambanAcademyPage() {
             <div className="hidden lg:flex flex-col gap-2 pt-4 border-t border-[#4B5320]/20">
               {!sidebarCollapsed && (
                 <button
-                  type="button"
                   onClick={() => setViewMode("admission")}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[#4B5320]/15 text-[#2F3614] dark:text-[#F5E6C4] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#4B5320] hover:text-[#F5E6C4] transition"
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#3B4219]/15 text-[#3B4219] dark:text-lime-300 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#3B4219] hover:text-white transition"
                 >
                   <Plus className="w-4 h-4" /> + New Online Admission
                 </button>
               )}
               <button
-                type="button"
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center hover:bg-white transition"
+                className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-white transition"
               >
                 {sidebarCollapsed ? (
                   <ChevronRight className="w-4 h-4" />
@@ -836,46 +861,43 @@ export default function SwalambanAcademyPage() {
             </div>
           </aside>
 
-          {/* WORKSPACE MAIN CONTENT */}
+          {/* WORKSPACE MAIN CONTENT CANVAS */}
           <main className="flex-1 min-w-0">
+            {/* TAB 1: ADMIN & CO_ADMIN OVERVIEW DASHBOARD */}
             {activeTab === "dashboard" && (
               <div className="space-y-8">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-[#F5E6C4]">
-                      SWALAMBAN PHYSICAL ACADEMY
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
+                      REAL-TIME COMMAND CENTER
                     </span>
                     <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-0.5">
-                      Training, Library & Hostel Overview
+                      Library & Hostel Executive Overview
                     </h1>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
-                      type="button"
                       onClick={() => setViewMode("admission")}
-                      className="water-ripple-btn crystal-hero-gradient text-[#F5E6C4] px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
+                      className="btn-shine brand-gradient text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
                     >
-                      <Plus className="w-4 h-4" /> Add Cadet
+                      <Plus className="w-4 h-4" /> Add Student
                     </button>
                     <button
-                      type="button"
                       onClick={() => setActiveTab("fees")}
-                      className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-[#2F3614] dark:text-[#F5E6C4] hover:bg-white transition flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-[#4B5320] dark:text-lime-300 hover:bg-white transition flex items-center gap-1.5"
                     >
                       <CreditCard className="w-4 h-4" /> Collect Fee
                     </button>
                     <button
-                      type="button"
                       onClick={() => setActiveTab("qr")}
-                      className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-[#2F3614] dark:text-[#F5E6C4] hover:bg-white transition flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-[#3B4219] dark:text-lime-300 hover:bg-white transition flex items-center gap-1.5"
                     >
                       <QrCode className="w-4 h-4" /> View / Scan QR
                     </button>
                     <button
-                      type="button"
                       onClick={() => setActiveTab("seats")}
-                      className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-white transition flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white transition flex items-center gap-1.5"
                     >
                       <Armchair className="w-4 h-4" /> Add / Allot Seat
                     </button>
@@ -886,22 +908,22 @@ export default function SwalambanAcademyPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                   {[
                     {
-                      label: "Total Cadets",
+                      label: "Total Students",
                       value: data.stats.totalStudents,
                       sub: "+18% this month",
-                      color: "text-[#4B5320] dark:text-[#F5E6C4]",
+                      color: "text-[#4B5320] dark:text-lime-300",
                     },
                     {
                       label: "Active Seats",
                       value: `${data.stats.activeSeats} / ${data.seats.length}`,
-                      sub: "Across 3 Study Halls",
+                      sub: "Across 3 AC/Silent Halls",
                       color: "text-slate-900 dark:text-white",
                     },
                     {
                       label: "Occupied Seats",
                       value: `${data.stats.occupiedSeats}`,
                       sub: `${data.stats.availableSeats} Available Now`,
-                      color: "text-emerald-700 dark:text-emerald-400",
+                      color: "text-emerald-600 dark:text-emerald-400",
                     },
                     {
                       label: "Today's Collection",
@@ -909,7 +931,7 @@ export default function SwalambanAcademyPage() {
                         "en-IN"
                       )}`,
                       sub: "Verified via UPI QR",
-                      color: "text-[#2F3614] dark:text-pink-200",
+                      color: "text-[#3B4219] dark:text-lime-300",
                     },
                     {
                       label: "Pending Fees",
@@ -917,21 +939,21 @@ export default function SwalambanAcademyPage() {
                         "en-IN"
                       )}`,
                       sub: "Click Collect Fee to settle",
-                      color: "text-amber-700 dark:text-amber-400",
+                      color: "text-amber-600 dark:text-amber-400",
                     },
                     {
                       label: "Expiring Memberships",
                       value: data.stats.expiringMemberships,
                       sub: "Due within 7 days",
-                      color: "text-red-700 dark:text-red-400",
+                      color: "text-red-600 dark:text-red-400",
                     },
                   ].map((kpi, idx) => (
                     <motion.div
                       whileHover={{ y: -3 }}
                       key={idx}
-                      className="crystal-glass rounded-2xl p-4 flex flex-col justify-between"
+                      className="app-surface rounded-2xl p-4 flex flex-col justify-between"
                     >
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {kpi.label}
                       </span>
                       <div
@@ -939,7 +961,7 @@ export default function SwalambanAcademyPage() {
                       >
                         {kpi.value}
                       </div>
-                      <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         {kpi.sub}
                       </span>
                     </motion.div>
@@ -948,21 +970,22 @@ export default function SwalambanAcademyPage() {
 
                 {/* 3 CHARTS ROW */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  <div className="lg:col-span-5 crystal-glass-elevated rounded-3xl p-6 flex flex-col justify-between">
+                  <div className="lg:col-span-5 app-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          Monthly Revenue (Academy + Hostel)
+                          Monthly Revenue (Library + Hostel)
                         </h3>
-                        <span className="text-xs font-mono-code font-bold text-[#4B5320] dark:text-[#F5E6C4]">
+                        <span className="text-xs font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
                           Total: ₹
                           {data.stats.totalRevenueCollected.toLocaleString(
                             "en-IN"
                           )}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mb-6">
-                        Combined monthly collections across batches and hostel beds
+                      <p className="text-xs text-slate-500 mb-6">
+                        Combined monthly collections across study shifts and
+                        residency beds
                       </p>
 
                       <div className="h-52 flex items-end justify-between gap-3 pt-4 px-2">
@@ -981,26 +1004,20 @@ export default function SwalambanAcademyPage() {
                               key={i}
                               className="flex-1 flex flex-col items-center group"
                             >
-                              <div className="text-[10px] font-mono-code font-bold text-slate-700 dark:text-slate-300 mb-1 opacity-85 group-hover:opacity-100">
+                              <div className="text-[10px] font-mono-code font-bold text-slate-600 dark:text-slate-300 mb-1 opacity-85 group-hover:opacity-100">
                                 ₹{Math.round(item.total / 1000)}k
                               </div>
-                              <div className="w-full max-w-[38px] h-36 bg-[#4B5320]/10 dark:bg-white/5 rounded-xl flex flex-col justify-end overflow-hidden p-0.5 gap-0.5">
+                              <div className="w-full max-w-[38px] h-36 bg-[#4B5320]/5 dark:bg-white/5 rounded-xl flex flex-col justify-end overflow-hidden p-0.5 gap-0.5">
                                 <motion.div
                                   initial={{ height: 0 }}
                                   animate={{ height: `${hosHeight}%` }}
-                                  transition={{
-                                    duration: 0.6,
-                                    delay: i * 0.06,
-                                  }}
-                                  className="w-full bg-[#2F3614] rounded-t-md"
+                                  transition={{ duration: 0.6, delay: i * 0.06 }}
+                                  className="w-full bg-[#3B4219] rounded-t-md"
                                 />
                                 <motion.div
                                   initial={{ height: 0 }}
                                   animate={{ height: `${libHeight}%` }}
-                                  transition={{
-                                    duration: 0.6,
-                                    delay: i * 0.06,
-                                  }}
+                                  transition={{ duration: 0.6, delay: i * 0.06 }}
                                   className="w-full bg-[#4B5320] rounded-b-md"
                                 />
                               </div>
@@ -1016,23 +1033,23 @@ export default function SwalambanAcademyPage() {
                     <div className="pt-4 border-t border-[#4B5320]/15 flex items-center justify-center gap-6 text-xs font-semibold">
                       <span className="flex items-center gap-1.5">
                         <span className="w-3 h-3 rounded-sm bg-[#4B5320]" />{" "}
-                        Academy & Library
+                        Library Shifts
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="w-3 h-3 rounded-sm bg-[#2F3614]" />{" "}
+                        <span className="w-3 h-3 rounded-sm bg-[#3B4219]" />{" "}
                         Hostel Residency
                       </span>
                     </div>
                   </div>
 
                   {/* Seat Occupancy Donut Chart */}
-                  <div className="lg:col-span-3 crystal-glass-elevated rounded-3xl p-6 flex flex-col justify-between">
+                  <div className="lg:col-span-3 app-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
                     <div>
                       <h3 className="text-base font-bold text-slate-900 dark:text-white">
                         Seat Occupancy Split
                       </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
-                        Live status across {data.seats.length} study seats
+                      <p className="text-xs text-slate-500 mb-4">
+                        Live status across {data.seats.length} study cabins
                       </p>
 
                       <div className="relative w-44 h-44 mx-auto my-2">
@@ -1073,7 +1090,7 @@ export default function SwalambanAcademyPage() {
                             )}
                             %
                           </span>
-                          <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">
+                          <span className="text-[10px] font-bold uppercase text-slate-500">
                             Occupied
                           </span>
                         </div>
@@ -1084,7 +1101,7 @@ export default function SwalambanAcademyPage() {
                       {data.charts.seatOccupancy.map((seg, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between px-2 py-1 rounded-lg bg-white/70 dark:bg-slate-800/50"
+                          className="flex items-center justify-between px-2 py-1 rounded-lg bg-white/50 dark:bg-slate-800/50"
                         >
                           <span className="flex items-center gap-1.5 font-medium">
                             <span
@@ -1102,25 +1119,25 @@ export default function SwalambanAcademyPage() {
                   </div>
 
                   {/* Admissions Trend Line Chart */}
-                  <div className="lg:col-span-4 crystal-glass-elevated rounded-3xl p-6 flex flex-col justify-between">
+                  <div className="lg:col-span-4 app-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <h3 className="text-base font-bold text-slate-900 dark:text-white">
                           New Admissions Trend
                         </h3>
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600">
                           <TrendingUp className="w-3.5 h-3.5" /> +24.8%
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
-                        Monthly cadet enrollments & hostel move-ins
+                      <p className="text-xs text-slate-500 mb-4">
+                        Monthly scholar enrollments & hostel move-ins
                       </p>
 
                       <div className="h-48 w-full pt-2">
                         <svg viewBox="0 0 300 140" className="w-full h-full">
                           <defs>
                             <linearGradient
-                              id="armyArea"
+                              id="aquaArea"
                               x1="0"
                               y1="0"
                               x2="0"
@@ -1129,7 +1146,7 @@ export default function SwalambanAcademyPage() {
                               <stop
                                 offset="0%"
                                 stopColor="#4B5320"
-                                stopOpacity="0.35"
+                                stopOpacity="0.38"
                               />
                               <stop
                                 offset="100%"
@@ -1146,7 +1163,7 @@ export default function SwalambanAcademyPage() {
                               x2="285"
                               y2={y}
                               stroke="currentColor"
-                              className="text-[#4B5320]/15 dark:text-white/10"
+                              className="text-[#4B5320]/10 dark:text-white/10"
                               strokeDasharray="3 3"
                             />
                           ))}
@@ -1170,7 +1187,7 @@ export default function SwalambanAcademyPage() {
 
                             return (
                               <>
-                                <path d={areaD} fill="url(#armyArea)" />
+                                <path d={areaD} fill="url(#aquaArea)" />
                                 <path
                                   d={pathD}
                                   fill="none"
@@ -1185,14 +1202,14 @@ export default function SwalambanAcademyPage() {
                                       cy={p.y}
                                       r="4.5"
                                       fill="#FFFFFF"
-                                      stroke="#2F3614"
+                                      stroke="#3B4219"
                                       strokeWidth="2.5"
                                     />
                                     <text
                                       x={p.x}
                                       y={p.y - 9}
                                       textAnchor="middle"
-                                      className="fill-slate-800 dark:fill-pink-100 text-[9px] font-bold"
+                                      className="fill-slate-700 dark:fill-rose-200 text-[9px] font-bold"
                                     >
                                       {p.admissions}
                                     </text>
@@ -1200,7 +1217,7 @@ export default function SwalambanAcademyPage() {
                                       x={p.x}
                                       y="138"
                                       textAnchor="middle"
-                                      className="fill-slate-600 text-[9px]"
+                                      className="fill-slate-500 text-[9px]"
                                     >
                                       {p.month}
                                     </text>
@@ -1213,31 +1230,30 @@ export default function SwalambanAcademyPage() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#4B5320]/15 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                      <span>Physical & Written Batch</span>
-                      <span className="font-bold text-[#4B5320] dark:text-[#F5E6C4]">
+                    <div className="pt-3 border-t border-[#4B5320]/15 flex items-center justify-between text-xs text-slate-500">
+                      <span>Peak Season: UPSC & NEET PG Batch</span>
+                      <span className="font-bold text-[#4B5320] dark:text-lime-300">
                         96% Retention
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* BOTTOM SPLIT: Active Cadets Table + Recent Activity Feed */}
+                {/* BOTTOM SPLIT: Recent Scholars Table + Recent Activity Feed */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  <div className="lg:col-span-8 crystal-glass-elevated rounded-3xl p-6">
+                  <div className="lg:col-span-8 app-surface-elevated rounded-3xl p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div>
                         <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                          Active Cadets & Instant A6 ID Card Print
+                          Active Scholars & Instant A6 ID Card Print
                         </h3>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                        <p className="text-xs text-slate-500">
                           Click &quot;Receive Payment&quot; for UPI QR or &quot;A6 ID&quot; for printable pass.
                         </p>
                       </div>
                       <button
-                        type="button"
                         onClick={() => setActiveTab("students")}
-                        className="text-xs font-bold text-[#4B5320] dark:text-[#F5E6C4] hover:underline"
+                        className="text-xs font-bold text-[#4B5320] dark:text-lime-300 hover:underline"
                       >
                         View All ({data.students.length}) →
                       </button>
@@ -1246,8 +1262,8 @@ export default function SwalambanAcademyPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-[#4B5320]/20 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                            <th className="py-3 px-2.5">Cadet</th>
+                          <tr className="border-b border-[#4B5320]/20 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th className="py-3 px-2.5">Scholar</th>
                             <th className="py-3 px-2.5">Seat & Shift</th>
                             <th className="py-3 px-2.5">Hostel Bed</th>
                             <th className="py-3 px-2.5">Status</th>
@@ -1270,7 +1286,7 @@ export default function SwalambanAcademyPage() {
                             return (
                               <tr
                                 key={stu.id}
-                                className="hover:bg-pink-50/70 dark:hover:bg-slate-800/40 transition"
+                                className="hover:bg-white/40 dark:hover:bg-slate-800/40 transition"
                               >
                                 <td className="py-3 px-2.5">
                                   <div className="flex items-center gap-2.5">
@@ -1283,27 +1299,27 @@ export default function SwalambanAcademyPage() {
                                       <div className="font-bold text-slate-900 dark:text-white">
                                         {stu.name}
                                       </div>
-                                      <div className="text-[10px] font-mono-code text-slate-600 dark:text-slate-400">
+                                      <div className="text-[10px] font-mono-code text-slate-500">
                                         {stu.regNo} • {stu.examTarget}
                                       </div>
                                     </div>
                                   </div>
                                 </td>
                                 <td className="py-3 px-2.5">
-                                  <span className="font-mono-code font-bold text-[#4B5320] dark:text-[#F5E6C4]">
+                                  <span className="font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
                                     Seat {seat?.seatNumber || "A1"}
                                   </span>
-                                  <div className="text-[10px] text-slate-600 dark:text-slate-400">
+                                  <div className="text-[10px] text-slate-500">
                                     {shift?.name || "Full Day"}
                                   </div>
                                 </td>
                                 <td className="py-3 px-2.5 font-mono-code">
                                   {bed ? (
-                                    <span className="px-2 py-0.5 rounded-md bg-[#4B5320]/15 text-[#2F3614] dark:text-[#F5E6C4] font-bold">
+                                    <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-[#3B4219] dark:text-lime-300 font-bold">
                                       {bed.bedNo}
                                     </span>
                                   ) : (
-                                    <span className="text-slate-500">
+                                    <span className="text-slate-400">
                                       Day Scholar
                                     </span>
                                   )}
@@ -1322,18 +1338,16 @@ export default function SwalambanAcademyPage() {
                                 <td className="py-3 px-2.5 text-right">
                                   <div className="flex items-center justify-end gap-1.5">
                                     <button
-                                      type="button"
                                       onClick={() => {
                                         setGlobalReceiveStudent(stu);
                                         setGlobalReceiveOpen(true);
                                       }}
-                                      className="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] inline-flex items-center gap-1 transition shadow-xs"
+                                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] inline-flex items-center gap-1 transition shadow-xs"
                                     >
                                       <QrCode className="w-3 h-3" /> Receive
                                       Payment
                                     </button>
                                     <button
-                                      type="button"
                                       onClick={() => {
                                         downloadPrintableA6IdCardPdf({
                                           regNo: stu.regNo,
@@ -1357,7 +1371,7 @@ export default function SwalambanAcademyPage() {
                                           "success"
                                         );
                                       }}
-                                      className="px-2.5 py-1.5 rounded-xl bg-[#4B5320]/15 text-[#2F3614] dark:text-[#F5E6C4] font-bold text-[11px] inline-flex items-center gap-1 hover:bg-[#4B5320] hover:text-[#F5E6C4] transition"
+                                      className="px-2.5 py-1.5 rounded-xl bg-[#4B5320]/15 text-[#4B5320] dark:text-lime-300 font-bold text-[11px] inline-flex items-center gap-1 hover:bg-[#4B5320] hover:text-white transition"
                                     >
                                       <Download className="w-3 h-3" /> A6 ID
                                     </button>
@@ -1372,27 +1386,28 @@ export default function SwalambanAcademyPage() {
                   </div>
 
                   {/* Recent Activity Feed */}
-                  <div className="lg:col-span-4 crystal-glass-elevated rounded-3xl p-6">
+                  <div className="lg:col-span-4 app-surface-elevated rounded-3xl p-6">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                        Live Academy Activity Feed
+                        Live Activity Feed
                       </h3>
+                      <Clock className="w-4 h-4 text-[#4B5320]" />
                     </div>
                     <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1">
                       {data.notifications.map((notif) => (
                         <div
                           key={notif.id}
-                          className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/75 border border-[#4B5320]/20 text-xs"
+                          className="p-3.5 rounded-2xl bg-white/75 dark:bg-slate-900/75 border border-[#4B5320]/20 text-xs"
                         >
                           <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-[#2F3614] dark:text-[#F5E6C4]">
+                            <span className="font-bold text-[#3B4219] dark:text-lime-300">
                               {notif.title}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#4B5320]/10 text-slate-600 dark:text-slate-300">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 text-slate-500">
                               {notif.type}
                             </span>
                           </div>
-                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                             {notif.message}
                           </p>
                         </div>
@@ -1400,9 +1415,52 @@ export default function SwalambanAcademyPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* SUPER_ADMIN SECURITY & IMMUTABLE AUDIT TRAIL CONSOLE */}
+                {sessionUser.role === "SUPER_ADMIN" && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-12 app-surface-elevated rounded-3xl p-6">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                          <ShieldCheck className="w-4 h-4 text-emerald-600" />{" "}
+                          Activity History
+                        </h3>
+                        <span className="text-xs font-mono-code text-slate-500">
+                          {(data.auditLogs || []).length} Events
+                        </span>
+                      </div>
+
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+                        {(data.auditLogs || []).map((entry) => (
+                          <div
+                            key={entry.id}
+                            className="p-3 rounded-xl bg-white/75 dark:bg-slate-900/75 border border-[#4B5320]/20 flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div>
+                              <span className="font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
+                                {entry.action}
+                              </span>{" "}
+                              <span className="text-slate-500">
+                                on {entry.entityType}#{entry.entityId}
+                              </span>
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                                Actor: {entry.actorEmail} ({entry.actorRole}) •
+                                IP: {entry.ip}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-mono-code text-slate-400">
+                              {entry.createdAt.slice(0, 19).replace("T", " ")}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
+            {/* TAB 2: VISUAL SEAT & SHIFT MANAGEMENT */}
             {activeTab === "seats" && (
               <SeatAndShiftModule
                 data={data}
@@ -1412,6 +1470,7 @@ export default function SwalambanAcademyPage() {
               />
             )}
 
+            {/* TAB 3 & 4: FEES + MULTI-PURPOSE QR HUB */}
             {(activeTab === "fees" || activeTab === "qr") && (
               <FeesAndQrModule
                 data={data}
@@ -1423,6 +1482,7 @@ export default function SwalambanAcademyPage() {
               />
             )}
 
+            {/* TAB 5: HOSTEL MANAGEMENT MODULE */}
             {activeTab === "hostel" && (
               <HostelModule
                 data={data}
@@ -1432,21 +1492,22 @@ export default function SwalambanAcademyPage() {
               />
             )}
 
+            {/* TAB 6: SCHOLARS DIRECTORY */}
             {activeTab === "students" && (
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-[#F5E6C4]">
+                    <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
                       COMPLETE MEMBER REGISTRY
                     </span>
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-                      Enrolled Cadets Directory ({data.students.length})
+                      Enrolled Scholars Directory ({data.students.length})
                     </h2>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="relative min-w-[250px]">
-                      <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={studentSearch}
@@ -1456,11 +1517,10 @@ export default function SwalambanAcademyPage() {
                       />
                     </div>
                     <button
-                      type="button"
                       onClick={() => setViewMode("admission")}
-                      className="water-ripple-btn crystal-hero-gradient text-[#F5E6C4] px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
+                      className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
                     >
-                      <Plus className="w-4 h-4" /> + New Cadet Admission
+                      <Plus className="w-4 h-4" /> + New Scholar Admission
                     </button>
                   </div>
                 </div>
@@ -1488,7 +1548,7 @@ export default function SwalambanAcademyPage() {
                       return (
                         <div
                           key={stu.id}
-                          className="crystal-glass-elevated rounded-3xl p-5 flex flex-col justify-between"
+                          className="app-surface-elevated rounded-3xl p-5 flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">
@@ -1499,13 +1559,13 @@ export default function SwalambanAcademyPage() {
                                   className="w-14 h-14 rounded-2xl object-cover border-2 border-[#4B5320]"
                                 />
                                 <div>
-                                  <span className="font-mono-code text-[11px] font-bold text-[#4B5320] dark:text-[#F5E6C4]">
+                                  <span className="font-mono-code text-[11px] font-bold text-[#4B5320] dark:text-lime-300">
                                     {stu.regNo}
                                   </span>
                                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                                     {stu.name}
                                   </h3>
-                                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                                  <p className="text-xs text-slate-500">
                                     {stu.examTarget} • +91 {stu.mobile}
                                   </p>
                                 </div>
@@ -1521,9 +1581,9 @@ export default function SwalambanAcademyPage() {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2.5 my-4 p-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/70 border border-[#4B5320]/15 text-xs">
+                            <div className="grid grid-cols-2 gap-2.5 my-4 p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 border border-[#4B5320]/15 text-xs">
                               <div>
-                                <span className="text-slate-500 block">
+                                <span className="text-slate-400 block">
                                   Seat & Shift
                                 </span>
                                 <span className="font-bold text-slate-800 dark:text-white">
@@ -1532,7 +1592,7 @@ export default function SwalambanAcademyPage() {
                                 </span>
                               </div>
                               <div>
-                                <span className="text-slate-500 block">
+                                <span className="text-slate-400 block">
                                   Hostel Bed
                                 </span>
                                 <span className="font-bold text-slate-800 dark:text-white">
@@ -1540,7 +1600,7 @@ export default function SwalambanAcademyPage() {
                                 </span>
                               </div>
                               <div>
-                                <span className="text-slate-500 block">
+                                <span className="text-slate-400 block">
                                   KYC Proof
                                 </span>
                                 <span className="font-mono-code text-[11px] text-slate-700 dark:text-slate-300 truncate block">
@@ -1548,7 +1608,7 @@ export default function SwalambanAcademyPage() {
                                 </span>
                               </div>
                               <div>
-                                <span className="text-slate-500 block">
+                                <span className="text-slate-400 block">
                                   Valid Till
                                 </span>
                                 <span className="font-bold text-emerald-700 dark:text-emerald-400">
@@ -1560,17 +1620,15 @@ export default function SwalambanAcademyPage() {
 
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                             <button
-                              type="button"
                               onClick={() => {
                                 setGlobalReceiveStudent(stu);
                                 setGlobalReceiveOpen(true);
                               }}
-                              className="water-ripple-btn crystal-hero-gradient text-[#F5E6C4] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+                              className="btn-shine brand-gradient text-white py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                             >
                               <QrCode className="w-3.5 h-3.5" /> Receive Payment
                             </button>
                             <button
-                              type="button"
                               onClick={() => {
                                 downloadPrintableA6IdCardPdf({
                                   regNo: stu.regNo,
@@ -1594,16 +1652,15 @@ export default function SwalambanAcademyPage() {
                                   "success"
                                 );
                               }}
-                              className="py-2 px-3 rounded-xl bg-[#4B5320]/15 text-[#2F3614] dark:text-[#F5E6C4] text-xs font-bold flex items-center justify-center gap-1 hover:bg-[#4B5320] hover:text-[#F5E6C4] transition"
+                              className="py-2 px-3 rounded-xl bg-[#4B5320]/15 text-[#4B5320] dark:text-lime-300 text-xs font-bold flex items-center justify-center gap-1 hover:bg-[#4B5320] hover:text-white transition"
                             >
                               <Download className="w-3.5 h-3.5" /> A6 ID
                             </button>
                             <button
-                              type="button"
                               onClick={() => {
                                 setActiveTab("student_portal");
                               }}
-                              className="py-2 px-3 rounded-xl crystal-glass text-xs font-bold text-[#2F3614] dark:text-[#F5E6C4]"
+                              className="py-2 px-3 rounded-xl app-surface text-xs font-bold text-[#3B4219] dark:text-lime-300"
                             >
                               Portal
                             </button>
@@ -1615,9 +1672,9 @@ export default function SwalambanAcademyPage() {
               </div>
             )}
 
+            {/* TAB 7: PAYMENT SETTINGS (SUPER_ADMIN ONLY) */}
             {activeTab === "payment_settings" &&
-              (sessionUser.role === "SUPER_ADMIN" ||
-                sessionUser.role === "CO_ADMIN") && (
+              (sessionUser.role === "SUPER_ADMIN" || sessionUser.role === "CO_ADMIN") && (
                 <PaymentSettingsView
                   data={data}
                   role={sessionUser.role}
@@ -1627,12 +1684,9 @@ export default function SwalambanAcademyPage() {
                 />
               )}
 
+            {/* TAB 8: STUDENT PORTAL VIEW */}
             {activeTab === "users" && sessionUser.role === "SUPER_ADMIN" && (
-              <UsersTab
-                users={data.users}
-                onRefresh={fetchAuthenticatedState}
-                notify={notify}
-              />
+              <UsersTab users={data.users} onRefresh={fetchAuthenticatedState} notify={notify} />
             )}
 
             {activeTab === "viewer_home" && <ViewerHome data={data} />}
@@ -1650,7 +1704,7 @@ export default function SwalambanAcademyPage() {
         </div>
       )}
 
-      {/* GLOBAL PAYMENT RECEIVE QR MODALS */}
+      {/* GLOBAL PAYMENT RECEIVE QR MODALS (Only when authenticated) */}
       {sessionUser && data && (
         <>
           <ReceivePaymentModal
@@ -1728,22 +1782,21 @@ export default function SwalambanAcademyPage() {
               initial={{ x: 320 }}
               animate={{ x: 0 }}
               exit={{ x: 320 }}
-              className="crystal-glass-elevated w-full max-w-md h-full p-6 flex flex-col justify-between"
+              className="app-surface-elevated w-full max-w-md h-full p-6 flex flex-col justify-between"
             >
               <div className="overflow-y-auto space-y-4 pr-1">
                 <div className="flex items-center justify-between pb-3 border-b border-[#4B5320]/20">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      Notifications & Updates
+                      Notifications & Security Alerts
                     </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Real-time admission, attendance, and fee updates
+                    <p className="text-xs text-slate-500">
+                      Real-time admission, QR check-in, and fee due updates
                     </p>
                   </div>
                   <button
-                    type="button"
                     onClick={() => setShowNotifDrawer(false)}
-                    className="p-2 rounded-xl bg-pink-100/80 dark:bg-slate-800"
+                    className="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1754,19 +1807,19 @@ export default function SwalambanAcademyPage() {
                     key={n.id}
                     className={`p-4 rounded-2xl border text-xs ${
                       n.read
-                        ? "bg-white/70 dark:bg-slate-900/50 border-[#4B5320]/15"
-                        : "bg-white/95 dark:bg-slate-800 border-[#4B5320]/40 shadow-sm"
+                        ? "bg-white/50 dark:bg-slate-900/50 border-[#4B5320]/15"
+                        : "bg-white/90 dark:bg-slate-800 border-[#4B5320]/40 shadow-sm"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-[#4B5320] dark:text-[#F5E6C4]">
+                      <span className="font-bold text-[#4B5320] dark:text-lime-300">
                         {n.title}
                       </span>
-                      <span className="text-[10px] font-mono-code text-slate-500">
+                      <span className="text-[10px] font-mono-code text-slate-400">
                         {n.type}
                       </span>
                     </div>
-                    <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                       {n.message}
                     </p>
                   </div>
@@ -1774,9 +1827,8 @@ export default function SwalambanAcademyPage() {
               </div>
 
               <button
-                type="button"
                 onClick={handleMarkNotificationsRead}
-                className="w-full mt-4 py-3 rounded-xl crystal-hero-gradient text-[#F5E6C4] text-xs font-bold"
+                className="w-full mt-4 py-3 rounded-xl bg-[#4B5320] text-white text-xs font-bold"
               >
                 Mark All Notifications as Read
               </button>
@@ -1785,7 +1837,7 @@ export default function SwalambanAcademyPage() {
         )}
       </AnimatePresence>
 
-      {/* AUTHENTICATION MODAL */}
+      {/* AUTHENTICATION MODAL (When opened from Public Website / Admission View) */}
       <AnimatePresence>
         {showAuthModal && (
           <motion.div
@@ -1798,36 +1850,35 @@ export default function SwalambanAcademyPage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5"
             >
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320]">
-                    SWALAMBAN PHYSICAL ACADEMY
+                    {BRAND_NAME}
                   </span>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white">
                     {authTab === "login"
-                      ? "Sign In to Academy Portal"
-                      : "Create Cadet Account"}
+                      ? "Sign In"
+                      : "Create Scholar Account"}
                   </h3>
                 </div>
                 <button
-                  type="button"
                   onClick={() => setShowAuthModal(false)}
-                  className="p-2 rounded-xl bg-pink-100/80 dark:bg-slate-800"
+                  className="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-pink-100/80 dark:bg-slate-800">
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#4B5320]/5 dark:bg-slate-800">
                 <button
                   type="button"
                   onClick={() => setAuthTab("login")}
                   className={`py-2 rounded-lg text-xs font-bold transition ${
                     authTab === "login"
-                      ? "crystal-hero-gradient text-[#F5E6C4]"
-                      : "text-slate-700 dark:text-slate-300"
+                      ? "bg-[#4B5320] text-white"
+                      : "text-slate-600 dark:text-slate-300"
                   }`}
                 >
                   Sign In
@@ -1837,8 +1888,8 @@ export default function SwalambanAcademyPage() {
                   onClick={() => setAuthTab("signup")}
                   className={`py-2 rounded-lg text-xs font-bold transition ${
                     authTab === "signup"
-                      ? "crystal-hero-gradient text-[#F5E6C4]"
-                      : "text-slate-700 dark:text-slate-300"
+                      ? "bg-[#4B5320] text-white"
+                      : "text-slate-600 dark:text-slate-300"
                   }`}
                 >
                   Create Account
@@ -1847,6 +1898,7 @@ export default function SwalambanAcademyPage() {
 
               <GoogleButton />
 
+              {/* No role field: the server assigns VIEWER. */}
               <form onSubmit={handleAuthSubmit} className="space-y-4">
                 {authTab === "signup" && (
                   <div>
@@ -1900,13 +1952,13 @@ export default function SwalambanAcademyPage() {
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="w-full water-ripple-btn crystal-hero-gradient text-[#F5E6C4] py-3 rounded-xl font-bold text-sm shadow-lg"
+                  className="w-full btn-shine brand-gradient text-white py-3 rounded-xl font-bold text-sm shadow-lg"
                 >
                   {authLoading
-                    ? "Signing in..."
+                    ? "Verifying Credentials..."
                     : authTab === "login"
-                    ? "Sign In"
-                    : "Register Account"}
+                    ? "Sign In to Workspace"
+                    : "Register Scholar Account"}
                 </button>
               </form>
             </motion.div>

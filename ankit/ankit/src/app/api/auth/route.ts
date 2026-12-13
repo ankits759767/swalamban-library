@@ -22,7 +22,7 @@ import { validateCsrfRequest } from "@/lib/auth/csrf";
 import { extractRequestMeta } from "@/lib/auth/rbac";
 import { logSecurityEvent, logSafeError } from "@/lib/logger";
 import { setupHint } from "@/lib/setupHint";
-import { UserRole } from "@/types/crystal";
+import { UserRole } from "@/types/app";
 
 interface RateBucket {
   count: number;
@@ -86,15 +86,22 @@ export async function POST(req: NextRequest) {
     }
 
     // =========================================================================
-    // ACTION 2: LOGIN (Rate-limited 5 / 15 min / IP)
+    // ACTION 2: LOGIN (60 / 15 min per network address, 10 / 15 min per email)
     // =========================================================================
     if (parsed.action === "login") {
-      const rate = checkIpRateLimit(
+      const ipRate = checkIpRateLimit(
         loginRateMap,
         `login_${ip}`,
-        5,
+        60,
         15 * 60 * 1000
       );
+      const emailRate = checkIpRateLimit(
+        loginRateMap,
+        `login_${ip}_${parsed.email.toLowerCase().trim()}`,
+        10,
+        15 * 60 * 1000
+      );
+      const rate = !ipRate.allowed ? ipRate : emailRate;
       if (!rate.allowed) {
         logSecurityEvent("RATE_LIMIT_EXCEEDED", {
           endpoint: "/api/auth (login)",
@@ -225,13 +232,13 @@ export async function POST(req: NextRequest) {
     }
 
     // =========================================================================
-    // ACTION 3: SIGNUP (Rate-limited 3 / hr / IP, FORCES role = "VIEWER")
+    // ACTION 3: SIGNUP (20 / hr per network address, FORCES role = "VIEWER")
     // =========================================================================
     if (parsed.action === "signup") {
       const rate = checkIpRateLimit(
         signupRateMap,
         `signup_${ip}`,
-        3,
+        20,
         60 * 60 * 1000
       );
       if (!rate.allowed) {
@@ -243,7 +250,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error:
-              "Signup rate limit exceeded (max 3 accounts per hour). Please try again later.",
+              "Too many sign-ups from this network. Please try again later.",
           },
           { status: 429 }
         );
@@ -336,7 +343,7 @@ export async function POST(req: NextRequest) {
     }
     logSafeError("POST /api/auth", error, { ip });
     return NextResponse.json(
-      { error: setupHint(error) ?? "Authentication service error." },
+      { error: setupHint(error) ?? "Sign-in is temporarily unavailable. Please try again in a moment." },
       { status: 500 }
     );
   }

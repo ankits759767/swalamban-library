@@ -1,5 +1,6 @@
 "use client";
 
+import { monthLabel, periodOptions } from "@/lib/dates";
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
@@ -17,7 +18,7 @@ import {
   PaymentItem,
   StudentItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import PaymentQRCard from "./PaymentQRCard";
 import { apiFetch } from "@/lib/apiClient";
 
@@ -43,13 +44,7 @@ const PURPOSES = [
   "Other",
 ];
 
-const PERIODS = [
-  "Apr 2025",
-  "May 2025",
-  "Apr - Jun 2025 (Quarterly)",
-  "Apr - Sep 2025 (Half-Yearly)",
-  "Mar 2025 (Arrears)",
-];
+const PERIODS = periodOptions();
 
 export default function ReceivePaymentModal({
   isOpen,
@@ -68,7 +63,7 @@ export default function ReceivePaymentModal({
   );
   const [amount, setAmount] = useState<string>("1950");
   const [purpose, setPurpose] = useState<string>("Library Fee");
-  const [period, setPeriod] = useState<string>("Apr 2025");
+  const [period, setPeriod] = useState<string>(monthLabel());
   const [notes, setNotes] = useState<string>("");
   const [generating, setGenerating] = useState<boolean>(false);
   const [generatedPayment, setGeneratedPayment] = useState<PaymentItem | null>(
@@ -176,11 +171,11 @@ export default function ReceivePaymentModal({
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
-        className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-lg w-full my-auto border-2 border-[#00838F]/35 shadow-2xl"
+        className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-lg w-full my-auto border-2 border-[#4B5320]/35 shadow-2xl"
       >
         <div className="flex items-center justify-between mb-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
               <QrCode className="w-3.5 h-3.5" /> DIRECT UPI RECEIVE QR
             </span>
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -219,7 +214,7 @@ export default function ReceivePaymentModal({
               <button
                 type="button"
                 onClick={() => setGeneratedPayment(null)}
-                className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Generate Another QR
               </button>
@@ -240,13 +235,13 @@ export default function ReceivePaymentModal({
             {/* Student Selector (Auto-filled if opened from student card) */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-[#00838F]" /> Scholar Name
+                <UserCheck className="w-3.5 h-3.5 text-[#4B5320]" /> Scholar Name
                 & Registration No *
               </label>
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(Number(e.target.value))}
-                className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-bold"
+                className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-bold"
               >
                 {data.students.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -260,7 +255,7 @@ export default function ReceivePaymentModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-                  <IndianRupee className="w-3.5 h-3.5 text-[#00838F]" /> Amount
+                  <IndianRupee className="w-3.5 h-3.5 text-[#4B5320]" /> Amount
                   (INR) *
                 </label>
                 <input
@@ -270,7 +265,7 @@ export default function ReceivePaymentModal({
                   required
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-base font-mono-code font-bold text-[#00695C] dark:text-cyan-300"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-base font-mono-code font-bold text-[#3B4219] dark:text-lime-300"
                 />
                 <span className="text-[10px] text-slate-500">
                   Max ₹50,000 per UPI QR invoice
@@ -279,13 +274,13 @@ export default function ReceivePaymentModal({
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5 text-[#00838F]" /> Payment Purpose
+                  <Tag className="w-3.5 h-3.5 text-[#4B5320]" /> Payment Purpose
                   *
                 </label>
                 <select
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-semibold"
+                  className="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-semibold"
                 >
                   {PURPOSES.map((p) => (
                     <option key={p} value={p}>
@@ -299,7 +294,7 @@ export default function ReceivePaymentModal({
             {/* Month / Period Selector */}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-[#00838F]" /> Billing Month
+                <Calendar className="w-3.5 h-3.5 text-[#4B5320]" /> Billing Month
                 / Period *
               </label>
               <div className="grid grid-cols-2 gap-2 mb-2">
@@ -310,8 +305,8 @@ export default function ReceivePaymentModal({
                     onClick={() => setPeriod(per)}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border text-left truncate transition ${
                       period === per
-                        ? "bg-[#00838F] text-white border-transparent shadow-sm"
-                        : "bg-white/80 dark:bg-slate-800 border-cyan-500/20"
+                        ? "bg-[#4B5320] text-white border-transparent shadow-sm"
+                        : "bg-white/80 dark:bg-slate-800 border-[#4B5320]/20"
                     }`}
                   >
                     {per}
@@ -322,18 +317,18 @@ export default function ReceivePaymentModal({
                 type="text"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
-                placeholder="Or type custom period (e.g., May 2025)"
-                className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-xs"
+                placeholder={`Or type custom period (e.g., ${monthLabel()})`}
+                className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-xs"
               />
             </div>
 
             {/* Receiver UPI Summary Box */}
-            <div className="p-3.5 rounded-2xl bg-cyan-50/80 dark:bg-slate-800/80 border border-cyan-500/25 text-xs flex items-center justify-between">
+            <div className="p-3.5 rounded-2xl bg-rose-50/80 dark:bg-slate-800/80 border border-[#4B5320]/25 text-xs flex items-center justify-between">
               <div>
                 <span className="text-slate-500 block">
                   Direct UPI Credit To:
                 </span>
-                <span className="font-mono-code font-bold text-[#00838F] dark:text-cyan-300">
+                <span className="font-mono-code font-bold text-[#4B5320] dark:text-lime-300">
                   {data.paymentSettings.upi_id}
                 </span>
               </div>
@@ -356,7 +351,7 @@ export default function ReceivePaymentModal({
               <button
                 type="submit"
                 disabled={generating}
-                className="water-ripple-btn crystal-hero-gradient text-white px-6 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xl disabled:opacity-50"
+                className="btn-shine brand-gradient text-white px-6 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xl disabled:opacity-50"
               >
                 <Sparkles className="w-4 h-4" />
                 {generating

@@ -14,6 +14,7 @@ const COMMON_WEAK_PATTERNS = [
   "qwerty",
   "admin123",
   "crystaldesk",
+  "swalamban",
   "welcome",
   "letmein",
 ];

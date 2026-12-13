@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, Sparkles, CheckCircle2, AlertCircle, Info } from "lucide-react";
-import { AppStateData } from "@/types/crystal";
+import { AppStateData } from "@/types/app";
 import PaymentSettingsView from "@/components/payment/PaymentSettingsView";
 import { apiFetch } from "@/lib/apiClient";
 import { useSessionUser } from "@/components/auth/useSessionUser";
@@ -40,8 +40,8 @@ export default function AdminPaymentSettingsPage() {
   if (!data || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="crystal-glass-elevated rounded-3xl p-8 text-center">
-          <Sparkles className="w-8 h-8 text-[#00838F] animate-spin mx-auto mb-3" />
+        <div className="app-surface-elevated rounded-3xl p-8 text-center">
+          <Sparkles className="w-8 h-8 text-[#4B5320] animate-spin mx-auto mb-3" />
           <div className="text-sm font-bold">Loading Payment Settings...</div>
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function AdminPaymentSettingsPage() {
           ) : toast.type === "error" ? (
             <AlertCircle className="w-4 h-4 text-red-400" />
           ) : (
-            <Info className="w-4 h-4 text-cyan-400" />
+            <Info className="w-4 h-4 text-lime-400" />
           )}
           <span>{toast.msg}</span>
         </div>
@@ -66,14 +66,14 @@ export default function AdminPaymentSettingsPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/"
-          className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-[#00838F] flex items-center gap-2 hover:bg-white transition"
+          className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-[#4B5320] flex items-center gap-2 hover:bg-white transition"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Main SaaS Workspace
+          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
         <div className="flex items-center gap-2">
           <Link
             href="/admin/fees"
-            className="px-4 py-2 rounded-xl crystal-glass text-xs font-bold text-[#00695C]"
+            className="px-4 py-2 rounded-xl app-surface text-xs font-bold text-[#3B4219]"
           >
             Admin Fees Console →
           </Link>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { apiFetch } from "@/lib/apiClient";
-import type { PaymentQrSettings } from "@/types/crystal";
+import type { PaymentQrSettings } from "@/types/app";
 
 /** Generic UPI deep link with no amount: the payer types it in. */
 export function upiLink(upiId: string, displayName: string): string {

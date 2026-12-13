@@ -12,6 +12,6 @@ export async function GET(req: NextRequest) {
     if (!check.authorized) return check.response;
     return NextResponse.json({ user: check.context.user });
   } catch {
-    return NextResponse.json({ error: "Authentication check failed." }, { status: 401 });
+    return NextResponse.json({ error: "Could not verify your sign-in. Please try again." }, { status: 401 });
   }
 }

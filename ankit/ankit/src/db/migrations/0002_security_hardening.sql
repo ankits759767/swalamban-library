@@ -4,7 +4,7 @@
 --   1. Adds brute-force lockout columns to `users` + strict role constraint.
 --   2. Creates `refresh_tokens`, `audit_log`, and `sessions` tables.
 --   3. Enables PostgreSQL Row-Level Security (RLS) on `students`, `payments`, `seats`.
---   4. Provisions a least-privilege DB role (`crystal_app_user`) without DROP/TRUNCATE.
+--   4. Provisions a least-privilege DB role (`academy_app_user`) without DROP/TRUNCATE.
 -- =============================================================================
 
 -- 1. Harden `users` table with lockout & IP tracking
@@ -115,14 +115,14 @@ CREATE POLICY rls_seats_write_policy ON seats
 -- 6. Least-Privilege Database User for Application Runtime
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crystal_app_user') THEN
-    CREATE ROLE crystal_app_user WITH LOGIN PASSWORD 'CHANGE_ME_IN_PRODUCTION_VAULT';
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'academy_app_user') THEN
+    CREATE ROLE academy_app_user WITH LOGIN PASSWORD 'CHANGE_ME_IN_PRODUCTION_VAULT';
   END IF;
 END $$;
 
-GRANT CONNECT ON DATABASE app_db TO crystal_app_user;
-GRANT USAGE ON SCHEMA public TO crystal_app_user;
-GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO crystal_app_user;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO crystal_app_user;
+GRANT CONNECT ON DATABASE app_db TO academy_app_user;
+GRANT USAGE ON SCHEMA public TO academy_app_user;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO academy_app_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO academy_app_user;
 -- Explicitly revoke destructive DDL/DML capabilities on audit_log
-REVOKE DELETE, TRUNCATE ON audit_log FROM crystal_app_user;
+REVOKE DELETE, TRUNCATE ON audit_log FROM academy_app_user;

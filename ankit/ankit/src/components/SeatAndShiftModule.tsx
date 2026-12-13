@@ -21,7 +21,7 @@ import {
   AppStateData,
   SeatItem,
   UserRole,
-} from "@/types/crystal";
+} from "@/types/app";
 import { apiFetch } from "@/lib/apiClient";
 
 interface Props {
@@ -237,7 +237,7 @@ export default function SeatAndShiftModule({
       {/* Header & Admin Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#00838F] dark:text-cyan-300">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#4B5320] dark:text-lime-300">
             REAL-TIME FLOOR MATRIX & CUSTOM SHIFTS
           </span>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">
@@ -248,7 +248,7 @@ export default function SeatAndShiftModule({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setShowAddSeatModal(true)}
-            className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-[#00838F] dark:text-cyan-300 flex items-center gap-1.5 hover:bg-white transition"
+            className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-[#4B5320] dark:text-lime-300 flex items-center gap-1.5 hover:bg-white transition"
           >
             <Plus className="w-4 h-4" /> + Add Seat
           </button>
@@ -256,13 +256,13 @@ export default function SeatAndShiftModule({
             <>
               <button
                 onClick={() => setShowAddHallModal(true)}
-                className="px-4 py-2.5 rounded-xl crystal-glass text-xs font-bold text-[#00695C] dark:text-teal-300 flex items-center gap-1.5 hover:bg-white transition"
+                className="px-4 py-2.5 rounded-xl app-surface text-xs font-bold text-[#3B4219] dark:text-lime-300 flex items-center gap-1.5 hover:bg-white transition"
               >
                 <Building2 className="w-4 h-4" /> + New Study Hall
               </button>
               <button
                 onClick={() => setShowAddShiftModal(true)}
-                className="water-ripple-btn crystal-hero-gradient text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
+                className="btn-shine brand-gradient text-white px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md"
               >
                 <Clock className="w-4 h-4" /> + Create Custom Shift
               </button>
@@ -285,7 +285,7 @@ export default function SeatAndShiftModule({
           return (
             <div
               key={shift.id}
-              className="crystal-glass rounded-2xl p-4 flex flex-col justify-between relative group"
+              className="app-surface rounded-2xl p-4 flex flex-col justify-between relative group"
             >
               {role === "SUPER_ADMIN" && data.shifts.length > 1 && (
                 <button
@@ -299,7 +299,7 @@ export default function SeatAndShiftModule({
                 </button>
               )}
               <div>
-                <div className="text-xs font-bold text-[#00838F] dark:text-cyan-300 truncate pr-6">
+                <div className="text-xs font-bold text-[#4B5320] dark:text-lime-300 truncate pr-6">
                   {shift.name}
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -312,14 +312,14 @@ export default function SeatAndShiftModule({
                       / {shift.totalSeats} free
                     </span>
                   </span>
-                  <span className="text-xs font-bold font-mono-code text-[#00695C] dark:text-teal-300">
+                  <span className="text-xs font-bold font-mono-code text-[#3B4219] dark:text-lime-300">
                     ₹{shift.price}/mo
                   </span>
                 </div>
               </div>
-              <div className="mt-2.5 w-full h-1.5 rounded-full bg-cyan-950/10 dark:bg-white/10 overflow-hidden">
+              <div className="mt-2.5 w-full h-1.5 rounded-full bg-[#4B5320]/10 dark:bg-white/10 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#00838F] to-[#00695C]"
+                  className="h-full rounded-full bg-gradient-to-r from-[#4B5320] to-[#3B4219]"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -329,13 +329,13 @@ export default function SeatAndShiftModule({
       </div>
 
       {/* Filter Bar & Color Legend */}
-      <div className="crystal-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="app-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setSelectedHallFilter("ALL")}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
               selectedHallFilter === "ALL"
-                ? "crystal-hero-gradient text-white shadow"
+                ? "brand-gradient text-white shadow"
                 : "bg-white/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
             }`}
           >
@@ -347,7 +347,7 @@ export default function SeatAndShiftModule({
                 onClick={() => setSelectedHallFilter(hall.id)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                   selectedHallFilter === hall.id
-                    ? "crystal-hero-gradient text-white shadow"
+                    ? "brand-gradient text-white shadow"
                     : "bg-white/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
               >
@@ -369,11 +369,11 @@ export default function SeatAndShiftModule({
         {/* Tag & Status Filters */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#00838F]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#4B5320]" />
             <select
               value={selectedTagFilter}
               onChange={(e) => setSelectedTagFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-800 border border-cyan-500/25 text-xs font-semibold"
+              className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-800 border border-[#4B5320]/25 text-xs font-semibold"
             >
               <option value="ALL">All Tags (AC/Cabin/Window)</option>
               <option value="Cabin">Cabin</option>
@@ -385,7 +385,7 @@ export default function SeatAndShiftModule({
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-800 border border-cyan-500/25 text-xs font-semibold"
+              className="px-3 py-1.5 rounded-xl bg-white/85 dark:bg-slate-800 border border-[#4B5320]/25 text-xs font-semibold"
             >
               <option value="ALL">All Statuses</option>
               <option value="Available">🟢 Available</option>
@@ -398,7 +398,7 @@ export default function SeatAndShiftModule({
       </div>
 
       {/* Visual Seat Grid */}
-      <div className="crystal-glass-elevated rounded-3xl p-6">
+      <div className="app-surface-elevated rounded-3xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -511,11 +511,11 @@ export default function SeatAndShiftModule({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-lg w-full"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-lg w-full"
             >
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <span className="text-xs font-mono-code font-bold text-[#00838F]">
+                  <span className="text-xs font-mono-code font-bold text-[#4B5320]">
                     SEAT INSPECTOR & ALLOTMENT
                   </span>
                   <h3 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -545,8 +545,8 @@ export default function SeatAndShiftModule({
                         onClick={() => setAllotStatus(st)}
                         className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${
                           allotStatus === st
-                            ? "bg-[#00838F] text-white border-transparent shadow"
-                            : "bg-white/80 dark:bg-slate-800 border-cyan-500/20"
+                            ? "bg-[#4B5320] text-white border-transparent shadow"
+                            : "bg-white/80 dark:bg-slate-800 border-[#4B5320]/20"
                         }`}
                       >
                         {st}
@@ -567,8 +567,8 @@ export default function SeatAndShiftModule({
                         onClick={() => setAllotType(t)}
                         className={`py-2 px-3 rounded-xl text-xs font-bold border transition ${
                           allotType === t
-                            ? "bg-[#00695C] text-white border-transparent"
-                            : "bg-white/80 dark:bg-slate-800 border-cyan-500/20"
+                            ? "bg-[#3B4219] text-white border-transparent"
+                            : "bg-white/80 dark:bg-slate-800 border-[#4B5320]/20"
                         }`}
                       >
                         {t}
@@ -586,7 +586,7 @@ export default function SeatAndShiftModule({
                       <select
                         value={allotStudentId}
                         onChange={(e) => setAllotStudentId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                       >
                         <option value="">-- Choose Scholar --</option>
                         {data.students.map((stu) => (
@@ -604,7 +604,7 @@ export default function SeatAndShiftModule({
                       <select
                         value={allotShiftId}
                         onChange={(e) => setAllotShiftId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                       >
                         {data.shifts.map((sh) => (
                           <option key={sh.id} value={sh.id}>
@@ -618,7 +618,7 @@ export default function SeatAndShiftModule({
                 )}
               </div>
 
-              <div className="mt-6 pt-4 border-t border-cyan-500/20 flex items-center justify-between">
+              <div className="mt-6 pt-4 border-t border-[#4B5320]/20 flex items-center justify-between">
                 {role === "SUPER_ADMIN" ? (
                   <button
                     type="button"
@@ -649,7 +649,7 @@ export default function SeatAndShiftModule({
                     type="button"
                     disabled={savingSeat}
                     onClick={handleSaveSeatAllotment}
-                    className="water-ripple-btn crystal-hero-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg"
+                    className="btn-shine brand-gradient text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-lg"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     {savingSeat ? "Saving..." : "Save Allotment"}
@@ -672,7 +672,7 @@ export default function SeatAndShiftModule({
           >
             <form
               onSubmit={handleCreateShift}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -695,7 +695,7 @@ export default function SeatAndShiftModule({
                   value={newShiftName}
                   onChange={(e) => setNewShiftName(e.target.value)}
                   placeholder="e.g., Afternoon Focus (8 Hrs)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -707,7 +707,7 @@ export default function SeatAndShiftModule({
                     type="text"
                     value={newShiftStart}
                     onChange={(e) => setNewShiftStart(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
                 <div>
@@ -718,7 +718,7 @@ export default function SeatAndShiftModule({
                     type="text"
                     value={newShiftEnd}
                     onChange={(e) => setNewShiftEnd(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
               </div>
@@ -731,7 +731,7 @@ export default function SeatAndShiftModule({
                     type="number"
                     value={newShiftPrice}
                     onChange={(e) => setNewShiftPrice(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
                 <div>
@@ -742,7 +742,7 @@ export default function SeatAndShiftModule({
                     type="number"
                     value={newShiftSeats}
                     onChange={(e) => setNewShiftSeats(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
               </div>
@@ -756,7 +756,7 @@ export default function SeatAndShiftModule({
                 </button>
                 <button
                   type="submit"
-                  className="crystal-hero-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
+                  className="brand-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
                 >
                   Create Shift & Fee Plans
                 </button>
@@ -777,7 +777,7 @@ export default function SeatAndShiftModule({
           >
             <form
               onSubmit={handleCreateHall}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -800,7 +800,7 @@ export default function SeatAndShiftModule({
                   value={newHallName}
                   onChange={(e) => setNewHallName(e.target.value)}
                   placeholder="e.g., Hall D — Executive UPSC Wing"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -812,7 +812,7 @@ export default function SeatAndShiftModule({
                     type="text"
                     value={newHallFloor}
                     onChange={(e) => setNewHallFloor(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   />
                 </div>
                 <div>
@@ -825,7 +825,7 @@ export default function SeatAndShiftModule({
                     min={4}
                     value={newHallCap}
                     onChange={(e) => setNewHallCap(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
               </div>
@@ -837,7 +837,7 @@ export default function SeatAndShiftModule({
                   type="text"
                   value={newHallDesc}
                   onChange={(e) => setNewHallDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -850,7 +850,7 @@ export default function SeatAndShiftModule({
                 </button>
                 <button
                   type="submit"
-                  className="crystal-hero-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
+                  className="brand-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
                 >
                   Create Hall & Seats
                 </button>
@@ -871,7 +871,7 @@ export default function SeatAndShiftModule({
           >
             <form
               onSubmit={handleCreateSeat}
-              className="crystal-glass-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
+              className="app-surface-elevated rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -892,7 +892,7 @@ export default function SeatAndShiftModule({
                 <select
                   value={newSeatHallId}
                   onChange={(e) => setNewSeatHallId(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                 >
                   {data.halls.map((h) => (
                     <option key={h.id} value={h.id}>
@@ -911,7 +911,7 @@ export default function SeatAndShiftModule({
                     value={newSeatNumber}
                     onChange={(e) => setNewSeatNumber(e.target.value)}
                     placeholder="e.g., A17"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm font-mono-code"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm font-mono-code"
                   />
                 </div>
                 <div>
@@ -921,7 +921,7 @@ export default function SeatAndShiftModule({
                   <select
                     value={newSeatType}
                     onChange={(e) => setNewSeatType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/30 text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-[#4B5320]/30 text-sm"
                   >
                     <option value="Cabin">Cabin</option>
                     <option value="Window">Window</option>
@@ -940,7 +940,7 @@ export default function SeatAndShiftModule({
                 </button>
                 <button
                   type="submit"
-                  className="crystal-hero-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
+                  className="brand-gradient text-white px-5 py-2 rounded-xl text-xs font-bold"
                 >
                   Add Seat
                 </button>
